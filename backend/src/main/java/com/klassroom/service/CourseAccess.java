@@ -8,6 +8,8 @@ import com.klassroom.web.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /** Reglas de acceso a un curso, centralizadas. */
 @Component
 public class CourseAccess {
@@ -42,5 +44,13 @@ public class CourseAccess {
             throw new ApiException(HttpStatus.FORBIDDEN, "Solo el profesor del curso puede hacer esto");
         }
         return c;
+    }
+
+    /** Cursos del usuario (propios si es profesor, matriculados si es alumno), según estén archivados o no. */
+    public List<Course> myCourses(UserPrincipal me, boolean archived) {
+        List<Course> list = me.isTeacher()
+            ? courses.findByTeacherIdOrderByCreatedAtDesc(me.id())
+            : enrollments.findCoursesByStudentId(me.id());
+        return list.stream().filter(c -> c.isArchived() == archived).toList();
     }
 }

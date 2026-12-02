@@ -25,6 +25,17 @@ public class Course {
     @ManyToOne(optional = false)
     private User teacher;
 
+    /** Color de cabecera del curso (#RRGGBB). */
+    @Column(nullable = false, length = 7)
+    private String color = "#8C1C13";
+
+    /** Grupo/aula, p. ej. "3ºA · Aula 12". */
+    @Column(length = 80)
+    private String section;
+
+    @Column(nullable = false)
+    private boolean archived = false;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
 }

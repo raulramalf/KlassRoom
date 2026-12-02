@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { api, type Post, type PostType } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import { safeHref, timeAgo } from '../../lib/format'
+import { useToast } from '../../lib/toast'
+import { Avatar, Empty, ErrorText, Spinner, useAction } from '../../components/ui'
+
+export default function StreamTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
+  const [posts, setPosts] = useState<Post[] | null>(null)
+  const load = useCallback(() => { api.stream(courseId).then(setPosts) }, [courseId])
+  useEffect(load, [load])
+
+  return (
+    <div className="stack" style={{ gap: 16, maxWidth: 780 }}>
+      {teacher && <Composer courseId={courseId} onPublished={load} />}
+      {posts === null ? <Spinner /> : posts.length === 0
+        ? <Empty>{teacher ? 'Publica el primer anuncio o material para tus alumnos.' : 'Aún no hay publicaciones.'}</Empty>
+        : posts.map(p => <PostCard key={p.id} post={p} teacher={teacher} onChange={load} />)}
+    </div>
+  )
+}
+
+function Composer({ courseId, onPublished }: { courseId: number; onPublished: () => void }) {
+  const [type, setType] = useState<PostType>('ANNOUNCEMENT')
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const [link, setLink] = useState('')
+  const { busy, error, run } = useAction()
+  const toast = useToast()
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (await run(() => api.publish(courseId, { type, title, content, linkUrl: link }))) {
+      setTitle(''); setContent(''); setLink(''); toast('Publicado. Tus alumnos recibirán una notificación.'); onPublished()
+    }
+  }
+  return (
+    <form className="card stack" onSubmit={submit}>
+      <div className="segmented" style={{ width: 'fit-content' }}>
+        <button type="button" className={type === 'ANNOUNCEMENT' ? 'on' : ''} onClick={() => setType('ANNOUNCEMENT')}>📢 Anuncio</button>
+        <button type="button" className={type === 'MATERIAL' ? 'on' : ''} onClick={() => setType('MATERIAL')}>📎 Material</button>
+      </div>
+      {type === 'MATERIAL' && <label>Título<input value={title} onChange={e => setTitle(e.target.value)} maxLength={150} placeholder="Apuntes del tema 3" /></label>}
+      <label>{type === 'MATERIAL' ? 'Descripción' : 'Comparte algo con tu clase'}<textarea value={content} onChange={e => setContent(e.target.value)} required maxLength={4000} /></label>
+      <label>Enlace (opcional)<input type="url" value={link} onChange={e => setLink(e.target.value)} maxLength={500} placeholder="https://…" /></label>
+      <div className="row between"><ErrorText error={error} /><button className="primary" disabled={busy || !content.trim()}>Publicar</button></div>
+    </form>
+  )
+}
+
+function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean; onChange: () => void }) {
+  const { user } = useAuth()
+  const [text, setText] = useState('')
+  const { busy, error, run } = useAction()
+  const toast = useToast()
+  const href = safeHref(p.linkUrl)
+
+  const send = async (e: FormEvent) => {
+    e.preventDefault()
+    if (await run(() => api.comment(p.id, text))) { setText(''); onChange() }
+  }
+  const del = async () => {
+    if (!window.confirm('¿Eliminar esta publicación y sus comentarios?')) return
+    await api.deletePost(p.id); toast('Publicación eliminada'); onChange()
+  }
+
+  return (
+    <article className="card post">
+      <div className="post-head">
+        <Avatar name={p.authorName} size="lg" />
+        <div className="who grow"><strong>{p.authorName}</strong><div className="faint" style={{ fontSize: 12 }}>{timeAgo(p.createdAt)}</div></div>
+        <span className={`badge ${p.type === 'MATERIAL' ? 'brand' : ''}`}>{p.type === 'MATERIAL' ? 'Material' : 'Anuncio'}</span>
+        {teacher && <button className="ghost small danger" onClick={del} aria-label="Eliminar publicación">🗑</button>}
+      </div>
+      {p.title && <h2 style={{ fontSize: 17 }}>{p.title}</h2>}
+      <p className="post-body">{p.content}</p>
+      {href && <a className="material-link" href={href} target="_blank" rel="noopener noreferrer">🔗 <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.linkUrl}</span><span className="faint">↗</span></a>}
+
+      <div className="comments">
+        {p.comments.map(c => (
+          <div key={c.id} className="comment">
+            <Avatar name={c.authorName} size="sm" />
+            <div className="bubble"><strong style={{ fontWeight: 500 }}>{c.authorName}</strong><small>{timeAgo(c.createdAt)}</small><div className="post-body">{c.content}</div></div>
+            {(teacher || c.authorId === user?.id) && <button className="ghost small" aria-label="Eliminar comentario" onClick={async () => { await api.deleteComment(c.id); onChange() }}>✕</button>}
+          </div>
+        ))}
+        <form className="row nowrap" onSubmit={send}>
+          {user && <Avatar name={user.name} size="sm" />}
+          <input value={text} onChange={e => setText(e.target.value)} placeholder="Añade un comentario…" maxLength={1000} aria-label="Comentario" />
+          <button disabled={busy || !text.trim()}>Enviar</button>
+        </form>
+        <ErrorText error={error} />
+      </div>
+    </article>
+  )
+}

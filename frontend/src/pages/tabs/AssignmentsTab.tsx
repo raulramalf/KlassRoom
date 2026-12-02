@@ -111,7 +111,7 @@ function GradeRow({ s, max, onSaved }: { s: Submission; max: number; onSaved: ()
   const [feedback, setFeedback] = useState(s.feedback ?? '')
   const { busy, error, run } = useAction()
   return (
-    <form className="card stack" style={{ background: 'rgba(0,0,0,.2)', gap: 8 }}
+    <form className="card stack" style={{ background: 'var(--input-bg)', gap: 8 }}
       onSubmit={async e => { e.preventDefault(); if (await run(() => api.grade(s.id, Number(grade), feedback))) onSaved() }}>
       <div className="row between"><strong>{s.studentName}</strong><span className="faint">{fmtDate(s.submittedAt)}</span></div>
       <p className="msg-body">{s.content}</p>

@@ -29,10 +29,13 @@ export default function CommandPalette() {
   }, [open])
 
   const commands = useMemo<Cmd[]>(() => [
-    { id: 'home', label: 'Ir a Mis cursos', hint: 'Navegar', run: () => nav('/') },
+    { id: 'home', label: 'Ir a Inicio', hint: 'Navegar', run: () => nav('/') },
+    { id: 'cal', label: 'Ir al Calendario', hint: 'Navegar', run: () => nav('/calendar') },
+    { id: 'todo', label: 'Ir a Pendientes', hint: 'Navegar', run: () => nav('/todo') },
     ...courses.flatMap(c => [
-      { id: `c${c.id}`, label: c.title, hint: 'Curso', run: () => nav(`/courses/${c.id}/path`) },
-      { id: `c${c.id}a`, label: `${c.title} · Tareas`, hint: 'Curso', run: () => nav(`/courses/${c.id}/assignments`) },
+      { id: `c${c.id}`, label: c.title, hint: 'Curso', run: () => nav(`/courses/${c.id}/stream`) },
+      { id: `c${c.id}a`, label: `${c.title} · Trabajo de clase`, hint: 'Curso', run: () => nav(`/courses/${c.id}/assignments`) },
+      { id: `c${c.id}g`, label: `${c.title} · Calificaciones`, hint: 'Curso', run: () => nav(`/courses/${c.id}/grades`) },
       { id: `c${c.id}c`, label: `${c.title} · Chat`, hint: 'Curso', run: () => nav(`/courses/${c.id}/chat`) },
     ]),
     { id: 'out', label: 'Cerrar sesión', hint: 'Cuenta', run: logout },
@@ -45,7 +48,7 @@ export default function CommandPalette() {
   const exec = (c?: Cmd) => { if (c) { setOpen(false); c.run() } }
 
   return (
-    <div className="overlay" onMouseDown={() => setOpen(false)}>
+    <div className="overlay" style={{ zIndex: 60 }} onMouseDown={() => setOpen(false)}>
       <div className="palette" role="dialog" aria-label="Paleta de comandos" onMouseDown={e => e.stopPropagation()}>
         <input
           ref={input} value={query} placeholder="Busca un curso o una acción…" aria-label="Buscar comando"

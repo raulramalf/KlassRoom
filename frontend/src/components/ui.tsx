@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { RiskLevel, StepStatus } from '../lib/api'
 
 export const Spinner = () => <div className="center" role="status" aria-label="Cargando"><div className="spinner" /></div>
@@ -10,6 +10,44 @@ export const Logo = () => (
     <path d="M20 12v40M20 33l24-21M27 30l18 22" stroke="#E7D7C1" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </svg>
 )
+
+const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#B07A3A', '#5B7F6B', '#4A6D8C', '#7A5C8E', '#6B5B53']
+export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+  let h = 0
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
+  return <span className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">{initials}</span>
+}
+
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div className="overlay" onMouseDown={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
+        <div className="row between"><h2 style={{ fontSize: 17 }}>{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Cerrar">✕</button></div>
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** Cierra un popup al hacer clic fuera o pulsar Escape. */
+export function useDismiss<T extends HTMLElement>(open: boolean, close: () => void) {
+  const ref = useRef<T>(null)
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    document.addEventListener('mousedown', onDown)
+    document.addEventListener('keydown', onKey)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+  }, [open, close])
+  return ref
+}
 
 const stepLabel: Record<StepStatus, string> = {
   MASTERED: 'Dominada', IN_PROGRESS: 'Necesita refuerzo', UNLOCKED: 'Disponible', LOCKED: 'Bloqueada',

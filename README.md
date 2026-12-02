@@ -13,16 +13,38 @@ pedagógicas avanzadas, sin la complejidad de configuración de Moodle ni las li
 
 ## Qué incluye hoy
 
-| Funcionalidad | Estado |
-|---|---|
-| Registro / login con JWT, roles **profesor** y **alumno** | ✅ |
-| Cursos con código de acceso para que los alumnos se unan | ✅ |
-| **Rutas de aprendizaje adaptativas**: las competencias se desbloquean al dominar la anterior; las tareas bloqueadas no se pueden entregar (lo valida el backend) | ✅ |
-| Tareas, entregas, corrección con nota y feedback | ✅ |
-| **Chat en tiempo real** por curso (STOMP sobre WebSocket, autenticado y autorizado por curso) | ✅ |
-| **Alumnos en riesgo**: indicador explicable (ver más abajo) | ✅ heurística; ML pendiente |
-| Paleta de comandos `Ctrl/Cmd + K` | ✅ |
-| App de escritorio con Tauri | ⚠️ configurada y con workflow de compilación para Windows, **nunca ejecutado** (ver [Windows](#windows-cómo-bajarla-y-usarla)) |
+Inspirado en Google Classroom (tablón, trabajo de clase, calificaciones), Microsoft Teams (chat, calendario,
+notificaciones) y apps de centros escolares como iPasen (asistencia, comunicación con el alumnado).
+
+| Área | Funcionalidad | Estado |
+|---|---|---|
+| Cuenta | Registro / login con JWT, roles **profesor** y **alumno**, tema claro y oscuro | ✅ |
+| Cursos | Código de acceso, color, grupo/aula, ajustes, **archivar/restaurar**, abandonar curso | ✅ |
+| **Tablón** | Anuncios y materiales (con enlace), comentarios, borrado por el profesor | ✅ |
+| **Trabajo de clase** | Tareas con fecha límite y puntos, entregas, corrección con nota y feedback | ✅ |
+| **Ruta adaptativa** | Competencias que se desbloquean al dominar la anterior; el backend bloquea las tareas no desbloqueadas | ✅ |
+| **Personas** | Lista de profesor y alumnos; el profesor puede quitar alumnos | ✅ |
+| **Calificaciones** | Libro de notas (alumnos × tareas, medias) para el profesor; "mis notas" para el alumno | ✅ |
+| **Asistencia** | Pasar lista (presente, retraso, falta, justificada), resumen y % de asistencia, vista del alumno | ✅ |
+| **Calendario** | Vista mensual con entregas y eventos (exámenes, reuniones…) de todos los cursos | ✅ |
+| **Pendientes** | Alumno: tareas por entregar (atrasadas / semana / más adelante). Profesor: entregas por calificar | ✅ |
+| **Notificaciones** | Campana con avisos de anuncios, tareas, notas, comentarios, faltas y eventos | ✅ (consulta cada 30 s) |
+| **Chat** | Tiempo real por curso (STOMP/WebSocket, autenticado y autorizado por curso) | ✅ |
+| **Alumnos en riesgo** | Indicador explicable (ver más abajo) | ✅ heurística; ML pendiente |
+| Productividad | Paleta de comandos `Ctrl/Cmd + K`, diseño responsive (móvil con menú lateral) | ✅ |
+| Escritorio | Tauri 2 con workflow de compilación para Windows | ⚠️ **nunca ejecutado** (ver [Windows](#windows-cómo-bajarla-y-usarla)) |
+
+### Lo que NO tiene (todavía)
+
+Es un MVP sólido, no un sustituto completo de Teams, Classroom o iPasen. Falta, entre otras cosas:
+
+- **Videollamadas y reuniones** (Teams) y pizarra compartida.
+- **Subida de archivos** a tareas y materiales (hoy solo enlaces; requiere almacenamiento de objetos).
+- **Mensajes directos privados** profesor ↔ alumno y **cuentas de familias/tutores** (iPasen), partes de conducta, horarios y boletines.
+- **Notificaciones push / email** y apps móviles nativas (la web es responsive).
+- **Cuestionarios autocorregidos**, rúbricas, plagio, banco de recursos.
+- **SSO** (Google/Microsoft), importación de alumnos por CSV, LTI, multi-centro y administración de organización.
+- Auditoría de accesibilidad completa, internacionalización (solo español) y paginación en listados grandes.
 
 ### Sobre la analítica de riesgo
 
@@ -94,7 +116,7 @@ El curso de demo tiene el código `MATH3A`. Abre dos navegadores (profesor y alu
 ## Tests
 
 ```bash
-cd backend && ./mvnw test      # 11 tests: ruta adaptativa, riesgo, flujo completo de API y chat WebSocket
+cd backend && ./mvnw test      # 12 tests: ruta adaptativa, riesgo, flujos completos de API, funciones de aula y chat WebSocket
 cd frontend && npm run build   # typecheck + build
 ```
 

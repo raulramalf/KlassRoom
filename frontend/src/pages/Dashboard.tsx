@@ -1,65 +1,85 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { api, type Course } from '../lib/api'
+import { Link, useNavigate } from 'react-router-dom'
+import { api, type Course, type TodoItem } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { Empty, ErrorText, Spinner, useAction } from '../components/ui'
+import { fmtDateTime } from '../lib/format'
+import { useToast } from '../lib/toast'
+import CourseCard from '../components/CourseCard'
+import CourseForm from '../components/CourseForm'
+import { Empty, ErrorText, Modal, Spinner, useAction } from '../components/ui'
 
 export default function Dashboard() {
   const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const [courses, setCourses] = useState<Course[] | null>(null)
-  const [title, setTitle] = useState('')
-  const [description, setDescription] = useState('')
-  const [code, setCode] = useState('')
-  const { busy, error, run } = useAction()
+  const [todo, setTodo] = useState<TodoItem[]>([])
+  const [creating, setCreating] = useState(false)
+  const [joining, setJoining] = useState(false)
+  const nav = useNavigate()
 
-  const load = useCallback(() => { api.courses().then(setCourses) }, [])
+  const load = useCallback(() => {
+    api.courses().then(setCourses)
+    api.todo().then(setTodo).catch(() => setTodo([]))
+  }, [])
   useEffect(load, [load])
-
-  const create = async (e: FormEvent) => {
-    e.preventDefault()
-    if (await run(() => api.createCourse(title, description))) { setTitle(''); setDescription(''); load() }
-  }
-  const join = async (e: FormEvent) => {
-    e.preventDefault()
-    if (await run(() => api.joinCourse(code))) { setCode(''); load() }
-  }
 
   return (
     <>
       <div className="page-head">
-        <div><h1>Hola, {user?.name.split(' ')[0]}</h1><p>{teacher ? 'Tus cursos y su ruta de aprendizaje.' : 'Tus cursos y tu progreso.'}</p></div>
+        <div><h1>Hola, {user?.name.split(' ')[0]}</h1><p>{teacher ? 'Resumen de tus cursos.' : 'Tus cursos y lo que tienes pendiente.'}</p></div>
+        {teacher
+          ? <button className="primary" onClick={() => setCreating(true)}>＋ Crear curso</button>
+          : <button className="primary" onClick={() => setJoining(true)}>＋ Unirse a un curso</button>}
       </div>
 
-      <form className="card row" onSubmit={teacher ? create : join} style={{ marginBottom: 20, alignItems: 'end' }}>
-        {teacher ? (
-          <>
-            <label style={{ flex: 2, minWidth: 180 }}>Nuevo curso<input value={title} onChange={e => setTitle(e.target.value)} placeholder="Matemáticas 3º ESO" required maxLength={150} /></label>
-            <label style={{ flex: 3, minWidth: 200 }}>Descripción<input value={description} onChange={e => setDescription(e.target.value)} placeholder="Opcional" maxLength={2000} /></label>
-            <button className="primary" disabled={busy}>Crear curso</button>
-          </>
-        ) : (
-          <>
-            <label style={{ flex: 1, minWidth: 200 }}>Unirse con código<input value={code} onChange={e => setCode(e.target.value.toUpperCase())} placeholder="MATH3A" required maxLength={12} /></label>
-            <button className="primary" disabled={busy}>Unirme</button>
-          </>
-        )}
-        <div style={{ flexBasis: '100%' }}><ErrorText error={error} /></div>
-      </form>
+      <div className="split">
+        <section>
+          {courses === null ? <Spinner /> : courses.length === 0 ? (
+            <Empty>{teacher ? 'Aún no tienes cursos. Crea el primero.' : 'Aún no estás en ningún curso. Pide el código a tu profesor.'}</Empty>
+          ) : <div className="grid">{courses.map(c => <CourseCard key={c.id} course={c} />)}</div>}
+        </section>
 
-      {courses === null ? <Spinner /> : courses.length === 0 ? (
-        <Empty>{teacher ? 'Aún no tienes cursos. Crea el primero arriba.' : 'Aún no estás en ningún curso. Pide el código a tu profesor.'}</Empty>
-      ) : (
-        <div className="grid">
-          {courses.map(c => (
-            <Link key={c.id} to={`/courses/${c.id}`} className="card link stack">
-              <div className="row between"><h2>{c.title}</h2>{c.joinCode && <span className="badge mono">{c.joinCode}</span>}</div>
-              <p className="muted">{c.description || 'Sin descripción'}</p>
-              <div className="row between faint"><span>{c.teacherName}</span><span>{c.studentCount} alumnos</span></div>
-            </Link>
-          ))}
-        </div>
-      )}
+        <aside className="stack">
+          <h3>{teacher ? 'Por calificar' : 'Para hacer'}</h3>
+          <div className="card flush">
+            {todo.length === 0 && <p className="muted" style={{ padding: 18 }}>{teacher ? 'Todo calificado 🎉' : 'No tienes tareas pendientes 🎉'}</p>}
+            {todo.slice(0, 6).map(t => (
+              <Link key={`${t.kind}${t.assignmentId}`} to={`/courses/${t.courseId}/assignments`} className="todo-item">
+                <span className="cdot" style={{ background: t.courseColor }} />
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
+                  <small className={t.overdue ? 'error' : 'faint'}>{t.kind === 'GRADE' ? `${t.pendingCount} por calificar` : (t.overdue ? 'Atrasada · ' : '') + fmtDateTime(t.dueDate)}</small>
+                </div>
+              </Link>
+            ))}
+            {todo.length > 6 && <Link to="/todo" className="todo-item muted">Ver las {todo.length} →</Link>}
+          </div>
+        </aside>
+      </div>
+
+      {creating && <CourseForm onClose={() => setCreating(false)} onSaved={c => { setCreating(false); load(); nav(`/courses/${c.id}/stream`) }} />}
+      {joining && <JoinModal onClose={() => setJoining(false)} onJoined={c => { setJoining(false); load(); nav(`/courses/${c.id}/stream`) }} />}
     </>
+  )
+}
+
+function JoinModal({ onClose, onJoined }: { onClose: () => void; onJoined: (c: Course) => void }) {
+  const [code, setCode] = useState('')
+  const { busy, error, run } = useAction()
+  const toast = useToast()
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const c = await run(() => api.joinCourse(code))
+    if (c) { toast(`Te has unido a ${c.title}`); onJoined(c) }
+  }
+  return (
+    <Modal title="Unirse a un curso" onClose={onClose}>
+      <form className="stack" onSubmit={submit}>
+        <p className="muted">Pide a tu profesor el código del curso (6 caracteres).</p>
+        <label>Código del curso<input value={code} onChange={e => setCode(e.target.value.toUpperCase())} required maxLength={12} autoFocus placeholder="MATH3A" className="mono" /></label>
+        <ErrorText error={error} />
+        <div className="row between"><span /><div className="row"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>Unirme</button></div></div>
+      </form>
+    </Modal>
   )
 }

@@ -5,6 +5,7 @@ import com.klassroom.repo.*;
 import com.klassroom.security.CurrentUser;
 import com.klassroom.security.UserPrincipal;
 import com.klassroom.service.CourseAccess;
+import com.klassroom.service.NotificationService;
 import com.klassroom.service.PathService;
 import com.klassroom.service.PathService.PathStep;
 import com.klassroom.service.PathService.StepStatus;
@@ -29,16 +30,19 @@ public class AssignmentController {
     private final UserRepository users;
     private final CourseAccess access;
     private final PathService pathService;
+    private final NotificationService notifications;
 
     public AssignmentController(AssignmentRepository assignments, SubmissionRepository submissions,
                                 CompetencyRepository competencies, UserRepository users,
-                                CourseAccess access, PathService pathService) {
+                                CourseAccess access, PathService pathService,
+                                NotificationService notifications) {
         this.assignments = assignments;
         this.submissions = submissions;
         this.competencies = competencies;
         this.users = users;
         this.access = access;
         this.pathService = pathService;
+        this.notifications = notifications;
     }
 
     @GetMapping("/courses/{courseId}/assignments")
@@ -79,7 +83,10 @@ public class AssignmentController {
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "La competencia no pertenece a este curso"));
             a.setCompetency(c);
         }
-        return toDto(assignments.save(a), false, null);
+        Assignment saved = assignments.save(a);
+        notifications.toStudents(course, "Nueva tarea: " + saved.getTitle(),
+            course.getTitle() + " · entrega " + saved.getDueDate(), "/courses/" + courseId + "/assignments");
+        return toDto(saved, false, null);
     }
 
     @PostMapping("/assignments/{id}/submissions")
@@ -136,7 +143,13 @@ public class AssignmentController {
         s.setGrade(req.grade());
         s.setFeedback(req.feedback());
         s.setGradedAt(Instant.now());
-        return toDto(submissions.save(s));
+        Submission saved = submissions.save(s);
+        Course course = s.getAssignment().getCourse();
+        notifications.toUser(s.getStudent(), course, "Tarea calificada: " + s.getAssignment().getTitle(),
+            "Nota " + saved.getGrade() + "/" + s.getAssignment().getMaxPoints()
+                + (saved.getFeedback() != null && !saved.getFeedback().isBlank() ? " · " + saved.getFeedback() : ""),
+            "/courses/" + course.getId() + "/grades");
+        return toDto(saved);
     }
 
     // ---------- helpers ----------

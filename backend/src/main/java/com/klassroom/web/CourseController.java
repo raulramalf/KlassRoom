@@ -53,12 +53,9 @@ public class CourseController {
 
     @GetMapping
     @Transactional(readOnly = true)
-    public List<CourseDto> myCourses() {
+    public List<CourseDto> myCourses(@RequestParam(defaultValue = "false") boolean archived) {
         UserPrincipal me = CurrentUser.get();
-        List<Course> list = me.isTeacher()
-            ? courses.findByTeacherIdOrderByCreatedAtDesc(me.id())
-            : enrollments.findCoursesByStudentId(me.id());
-        return list.stream().map(c -> toDto(c, me)).toList();
+        return access.myCourses(me, archived).stream().map(c -> toDto(c, me)).toList();
     }
 
     @PostMapping
@@ -72,6 +69,8 @@ public class CourseController {
         c.setDescription(req.description());
         c.setTeacher(users.getReferenceById(me.id()));
         c.setJoinCode(uniqueCode());
+        if (req.color() != null) c.setColor(req.color());
+        c.setSection(req.section());
         return toDto(courses.save(c), me);
     }
 
@@ -93,6 +92,28 @@ public class CourseController {
     public CourseDto get(@PathVariable Long id) {
         UserPrincipal me = CurrentUser.get();
         return toDto(access.requireMember(id, me), me);
+    }
+
+    @PutMapping("/{id}")
+    @Transactional
+    public CourseDto update(@PathVariable Long id, @Valid @RequestBody CourseRequest req) {
+        UserPrincipal me = CurrentUser.get();
+        Course c = access.requireTeacher(id, me);
+        c.setTitle(req.title().trim());
+        c.setDescription(req.description());
+        if (req.color() != null) c.setColor(req.color());
+        c.setSection(req.section());
+        return toDto(courses.save(c), me);
+    }
+
+    /** Archiva o restaura un curso (desaparece de la lista principal, no se borra nada). */
+    @PostMapping("/{id}/archive")
+    @Transactional
+    public CourseDto archive(@PathVariable Long id, @RequestParam(defaultValue = "true") boolean value) {
+        UserPrincipal me = CurrentUser.get();
+        Course c = access.requireTeacher(id, me);
+        c.setArchived(value);
+        return toDto(courses.save(c), me);
     }
 
     // ---------- Ruta de aprendizaje ----------
@@ -173,7 +194,8 @@ public class CourseController {
     private CourseDto toDto(Course c, UserPrincipal viewer) {
         boolean owner = c.getTeacher().getId().equals(viewer.id());
         return new CourseDto(c.getId(), c.getTitle(), c.getDescription(), c.getTeacher().getName(),
-            owner ? c.getJoinCode() : null, enrollments.findByCourseId(c.getId()).size());
+            owner ? c.getJoinCode() : null, enrollments.countByCourseId(c.getId()),
+            c.getColor(), c.getSection(), c.isArchived());
     }
 
     private String uniqueCode() {
