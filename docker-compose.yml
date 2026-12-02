@@ -1,0 +1,17 @@
+# PostgreSQL local para probar el perfil "prod":
+#   docker compose up -d
+#   JWT_SECRET=<32+ caracteres> DB_PASSWORD=klassroom \
+#     SPRING_PROFILES_ACTIVE=prod ./mvnw -f backend/pom.xml spring-boot:run
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: klassroom
+      POSTGRES_USER: klassroom
+      POSTGRES_PASSWORD: klassroom
+    ports:
+      - "5432:5432"
+    volumes:
+      - klassroom-db:/var/lib/postgresql/data
+volumes:
+  klassroom-db:

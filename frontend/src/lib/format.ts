@@ -1,0 +1,5 @@
+const date = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' })
+const time = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' })
+export const fmtDate = (iso: string) => date.format(new Date(iso))
+export const fmtTime = (iso: string) => time.format(new Date(iso))
+export const isOverdue = (iso: string) => new Date(iso).getTime() < Date.now()

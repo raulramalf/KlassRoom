@@ -1,0 +1,15 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:klassroom;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    username: sa
+    password: ""
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+
+klassroom:
+  jwt:
+    # Solo para desarrollo local. NUNCA usar este valor en producción.
+    secret: ${JWT_SECRET:dev-only-secret-change-me-dev-only-secret-change-me}
+  seed:
+    enabled: true

@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: klassroom
+  profiles:
+    default: dev
+  jpa:
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: 8080
+  error:
+    include-message: always
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+klassroom:
+  jwt:
+    # En producción debe venir de la variable de entorno JWT_SECRET (>= 32 caracteres).
+    secret: ${JWT_SECRET:}
+    expiration-hours: 12
+  cors:
+    # Lista separada por comas (también configurable con CORS_ORIGINS en producción).
+    allowed-origins: http://localhost:5173,http://127.0.0.1:5173,http://localhost:1420,http://tauri.localhost,https://tauri.localhost,tauri://localhost
+  seed:
+    enabled: false

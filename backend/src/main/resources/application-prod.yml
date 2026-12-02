@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/klassroom}
+    username: ${DB_USER:klassroom}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      # Sin Flyway/Liquibase todavía: "update" es suficiente para un MVP.
+      # Antes de producción real, migrar a migraciones versionadas y poner "validate".
+      ddl-auto: update
+
+klassroom:
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173}
