@@ -30,7 +30,7 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
   return (
     <div className="stack" style={{ gap: 22, maxWidth: 720 }}>
       <section className="stack" style={{ gap: 8 }}>
-        <h3>Profesor</h3>
+        <h2 className="section-title">Profesor</h2>
         <div className="card row"><Avatar name={data.teacher.name} size="lg" />{online.has(data.teacher.id) && <span className="online" title="En línea" />}<div><strong>{data.teacher.name}</strong><div className="muted" style={{ fontSize: 12 }}>{data.teacher.email}</div></div></div>
       </section>
       {teacher && (
@@ -49,7 +49,7 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
         </section>
       )}
       <section className="stack" style={{ gap: 8 }}>
-        <h3>Compañeros · {data.students.length}</h3>
+        <h2 className="section-title">Compañeros · {data.students.length}</h2>
         <div className="card flush">
           {data.students.length === 0 && <p className="muted" style={{ padding: 18 }}>Todavía no hay alumnos. Comparte el código del curso.</p>}
           {data.students.map(s => (

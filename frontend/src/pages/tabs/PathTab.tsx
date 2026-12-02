@@ -48,7 +48,7 @@ export default function PathTab({ courseId, teacher }: { courseId: number; teach
                   <div className="row" style={{ flexWrap: 'nowrap' }}>
                     <div className="bar" style={{ flex: 1 }} title={`${s.scorePercent}%`}>
                       <span style={{ width: `${Math.min(100, s.scorePercent)}%` }} />
-                      <i className="mark" style={{ left: `${s.masteryThreshold}%` }} />
+                      <i className="mark-line" style={{ left: `${s.masteryThreshold}%` }} />
                     </div>
                     <strong>{s.scorePercent}%</strong>
                   </div>

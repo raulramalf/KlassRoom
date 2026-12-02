@@ -1,7 +1,7 @@
 /* Service worker mínimo: permite instalar la app (PWA) y abrir la interfaz sin red.
    Nunca guarda respuestas de la API (/api) ni de tiempo real (/ws): los datos siempre vienen del servidor. */
 const CACHE = 'klassroom-shell-v1'
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icon-192.png']
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon-32.png', '/icon-192.png']
 
 // Al instalar se guarda la interfaz y los archivos de arranque que referencia index.html (JS/CSS con hash),
 // para que la app abra aunque no haya red. Las pantallas diferidas se guardan la primera vez que se visitan.

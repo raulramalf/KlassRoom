@@ -43,8 +43,8 @@ export default function NotificationBell() {
 
   return (
     <div className="menu-wrap" ref={ref}>
-      <button className="tb" onClick={() => { setOpen(o => !o); if (!open) load() }} aria-label={`Notificaciones${data.unread ? `, ${data.unread} sin leer` : ''}`} aria-expanded={open}>
-        <Bell size={18} />{data.unread > 0 && <span className="bell-badge">{data.unread > 9 ? '9+' : data.unread}</span>}
+      <button className="tb" onClick={() => { setOpen(o => !o); if (!open) load() }} aria-expanded={open}>
+        <span className="sr-only">Notificaciones</span><Bell size={18} aria-hidden="true" />{data.unread > 0 && <span className="bell-badge">{data.unread > 9 ? '9+' : data.unread}<span className="sr-only"> sin leer</span></span>}
       </button>
       {open && (
         <div className="dropdown" role="dialog" aria-label="Notificaciones">

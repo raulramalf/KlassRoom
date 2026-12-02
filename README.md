@@ -203,22 +203,21 @@ Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
 
 ## Diseño
 
-Sistema visual inspirado en el de Slack, con la paleta de marca en lugar del morado original: superficies planas
-(color-blocking), botones y campos de 4 px con texto en negrita, tarjetas de 16 px, insignias en píldora, anillo de
-foco punteado de 2 px y sombra solo al pasar el ratón sobre una tarjeta. Tema claro (por defecto) y oscuro.
-Layout: barra superior con buscador, barra de apps (Inicio, Calendario, Pendientes, Archivo) y panel de cursos.
+Interfaz institucional: **ángulos rectos en todos los elementos**, líneas de 1 px, rejilla visible y jerarquía por
+reglas y tipografía. Sin degradados, sombras decorativas ni ilustraciones. Una barra lateral con etiquetas
+(*Espacio de trabajo*, *Mis cursos*, *Cuenta*), migas de pan, cabeceras de página uniformes, indicadores en rejilla y
+tablas para los datos. Tema claro (por defecto), oscuro y de alto contraste, con densidad cómoda o compacta.
 
 | Token | Hex | Uso |
 |---|---|---|
-| Blood Red | `#8C1C13` | Acciones primarias, enlaces, foco, pestaña y curso activos |
-| Blushed Brick | `#BF4342` | Acento en tema oscuro, contadores |
-| Sand Dune | `#E7D7C1` | Base de las superficies (`#F9F3EC`, `#F0E6D6`) y texto destacado sobre la banda oscura |
-| Banda oscura | `#421814` | Barra superior, barra de apps y hero (Blood Red oscurecido) |
+| Blood Red | `#8C1C13` | Acciones primarias, enlaces, foco, marca "K" |
+| Blushed Brick | `#BF4342` | Acento en el tema oscuro y contadores |
+| Sand Dune | `#E7D7C1` | Base del lienzo y de las zonas secundarias (`#F6F1E8`, `#ECE4D6`) |
+| Banda oscura | `#21100D` | Barra superior y panel de acceso |
 
-Tipografías: **Outfit** para títulos y **Inter** para el texto de interfaz, ambas empaquetadas (funcionan offline).
-El diseño original usa las fuentes propietarias de Salesforce; no están disponibles, por eso se sustituyen.
-Los colores de estado (correcto, aviso, error) no existen en esa especificación y se añadieron los mínimos para
-asistencia y riesgo.
+Tipografía **IBM Plex** (Serif para títulos, Sans para la interfaz, Mono para códigos y cifras), empaquetada.
+La auditoría de accesibilidad (333 incumplimientos medidos → 0 con axe-core), las comprobaciones manuales y sus
+**límites** están en [`docs/design-audit.md`](docs/design-audit.md). No se declara conformidad WCAG.
 
 ## Roadmap
 
@@ -231,7 +230,7 @@ asistencia y riesgo.
 ## Documentación
 
 [`docs/`](docs): [pitch](docs/pitch.md) · [resumen ejecutivo](docs/executive-summary.md) ·
-[visión (landing)](docs/vision.md) · [arquitectura](docs/architecture.md) · [API](docs/api.md)
+[visión (landing)](docs/vision.md) · [arquitectura](docs/architecture.md) · [API](docs/api.md) · [auditoría de diseño y accesibilidad](docs/design-audit.md)
 
 ## Licencia
 

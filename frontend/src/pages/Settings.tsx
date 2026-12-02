@@ -6,6 +6,7 @@ import { desktopNotificationsPref, setDesktopNotifications } from '../lib/prefs'
 import { useTheme, type Density, type ThemeMode } from '../lib/theme'
 import { usePageTitle } from '../lib/title'
 import { useToast } from '../lib/toast'
+import { PageHeader } from '../components/PageHeader'
 import { Avatar, ErrorText, useAction } from '../components/ui'
 
 const MODES: { key: ThemeMode; label: string; hint: string; icon: React.ReactNode }[] = [
@@ -54,7 +55,7 @@ export default function SettingsPage() {
 
   return (
     <div className="settings">
-      <div className="page-head" style={{ marginBottom: 0 }}><div><h1>Ajustes</h1><p>Tu perfil, apariencia y avisos.</p></div></div>
+      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Ajustes' }]} eyebrow="Cuenta" title="Ajustes" description="Tu perfil, apariencia y avisos." />
 
       <form className="card stack" onSubmit={saveProfile}>
         <h2>Perfil</h2>

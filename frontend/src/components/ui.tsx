@@ -9,11 +9,8 @@ export const Empty = ({ children, icon }: { children: ReactNode; icon?: ReactNod
 )
 export const ErrorText = ({ error }: { error: string | null }) => error ? <p className="error" role="alert">{error}</p> : null
 
-export const Logo = () => (
-  <svg width="16" height="16" viewBox="0 0 64 64" aria-hidden="true">
-    <path d="M20 12v40M20 33l24-21M27 30l18 22" stroke="#E7D7C1" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-  </svg>
-)
+/** Monograma tipográfico: una letra en un cuadrado, sin ilustración. */
+export const Mark = () => <span className="mark" aria-hidden="true">K</span>
 
 /** Icono cuadrado del curso con sus iniciales (como los equipos de Teams). */
 export function CourseAvatar({ title, color, size = 'md' }: { title: string; color: string; size?: 'md' | 'lg' }) {
@@ -21,7 +18,7 @@ export function CourseAvatar({ title, color, size = 'md' }: { title: string; col
   return <span className={`course-av${size === 'lg' ? ' lg' : ''}`} style={{ background: color }} aria-hidden="true">{initials}</span>
 }
 
-const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#A8754A', '#6B3E2E', '#7A2E3A', '#9A5B2C', '#4A3F3B']
+const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#8F5A2A', '#6B3E2E', '#7A2E3A', '#9A5B2C', '#4A3F3B']
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0

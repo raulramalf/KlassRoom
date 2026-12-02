@@ -3,6 +3,7 @@ import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePageTitle } from '../lib/title'
 import { useToast } from '../lib/toast'
+import { PageHeader } from '../components/PageHeader'
 import { Empty, Spinner } from '../components/ui'
 import CourseCard from '../components/CourseCard'
 
@@ -16,7 +17,7 @@ export default function Archived() {
 
   return (
     <>
-      <div className="page-head"><div><h1>Cursos archivados</h1><p>No aparecen en Inicio ni en el calendario. Puedes restaurarlos cuando quieras.</p></div></div>
+      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Archivo' }]} eyebrow="Archivo" title="Cursos archivados" description="No aparecen en Inicio ni en el calendario. Puedes restaurarlos cuando quieras." />
       {courses === null ? <Spinner /> : courses.length === 0 ? <Empty>No hay cursos archivados.</Empty> : (
         <div className="grid">
           {courses.map(c => (

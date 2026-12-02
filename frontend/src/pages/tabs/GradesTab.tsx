@@ -24,11 +24,12 @@ function Teacher({ courseId }: { courseId: number }) {
       </div>
       <div className="card flush table-wrap">
         <table className="gb">
+          <caption className="sr-only">Libro de calificaciones: alumnos por tareas</caption>
           <thead>
             <tr>
-              <th className="sticky">Alumno</th>
+              <th scope="col" className="sticky">Alumno</th>
               {gb.columns.map(c => <th key={c.assignmentId} className="col" title={`${c.title} · ${c.maxPoints} pts · ${fmtDate(c.dueDate)}`}>{c.title}<div className="faint" style={{ textTransform: 'none', fontWeight: 400 }}>/{c.maxPoints}</div></th>)}
-              <th style={{ textAlign: 'center' }}>Media</th>
+              <th scope="col" style={{ textAlign: 'center' }}>Media</th>
             </tr>
           </thead>
           <tbody>

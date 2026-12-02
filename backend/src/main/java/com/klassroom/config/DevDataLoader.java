@@ -114,7 +114,7 @@ public class DevDataLoader implements ApplicationRunner {
         hist.setTitle("Historia 3º ESO");
         hist.setDescription("De la Edad Moderna a la Revolución Industrial.");
         hist.setSection("3ºA · Aula 4");
-        hist.setColor("#A8754A");
+        hist.setColor("#8F5A2A");
         hist.setTeacher(teacher);
         hist.setJoinCode("HIST3A");
         hist = courses.save(hist);

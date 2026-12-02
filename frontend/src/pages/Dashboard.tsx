@@ -3,12 +3,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleCheck, ChevronRight, Plus } from 'lucide-react'
 import { api, type Course, type TodoItem } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { fmtDate, fmtDateTime } from '../lib/format'
 import { usePageTitle } from '../lib/title'
-import { fmtDateTime } from '../lib/format'
 import { useToast } from '../lib/toast'
-import CourseCard from '../components/CourseCard'
 import CourseForm from '../components/CourseForm'
-import { Empty, ErrorText, Modal, Spinner, useAction } from '../components/ui'
+import { PageHeader } from '../components/PageHeader'
+import { CourseAvatar, Empty, ErrorText, Modal, Spinner, useAction } from '../components/ui'
 
 export default function Dashboard() {
   usePageTitle('Inicio')
@@ -16,55 +16,104 @@ export default function Dashboard() {
   const teacher = user?.role === 'TEACHER'
   const [courses, setCourses] = useState<Course[] | null>(null)
   const [todo, setTodo] = useState<TodoItem[]>([])
+  const [unread, setUnread] = useState(0)
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
 
-  // El botón + del panel lateral navega a /?nuevo=1 para abrir el modal correspondiente.
+  // El botón + del menú lateral navega a /?nuevo=1 para abrir el diálogo correspondiente.
   useEffect(() => {
     if (params.get('nuevo')) {
-      if (user?.role === 'TEACHER') setCreating(true); else setJoining(true)
+      if (teacher) setCreating(true); else setJoining(true)
       setParams({}, { replace: true })
     }
-  }, [params, setParams, user?.role])
+  }, [params, setParams, teacher])
 
   const load = useCallback(() => {
     api.courses().then(setCourses)
     api.todo().then(setTodo).catch(() => setTodo([]))
+    api.dmUnread().then(r => setUnread(r.count)).catch(() => {})
   }, [])
   useEffect(load, [load])
 
+  const next = todo.filter(t => !t.overdue && t.kind === 'SUBMIT')[0]
+  const students = (courses ?? []).reduce((n, c) => n + c.studentCount, 0)
+  const toGrade = todo.reduce((n, t) => n + t.pendingCount, 0)
+
   return (
     <>
-      <div className="page-head">
-        <div><h1>Hola, {user?.name.split(' ')[0]}</h1><p>{teacher ? 'Resumen de tus cursos.' : 'Tus cursos y lo que tienes pendiente.'}</p></div>
-        {teacher
+      <PageHeader
+        crumbs={[{ label: 'Inicio' }]}
+        eyebrow={teacher ? 'Panel del profesor' : 'Panel del alumno'}
+        title={`Hola, ${user?.name.split(' ')[0]}`}
+        description={teacher ? 'Resumen de tus cursos y de lo que requiere tu atención.' : 'Tus cursos y lo que tienes pendiente.'}
+        actions={teacher
           ? <button className="primary" onClick={() => setCreating(true)}><Plus size={16} />Crear curso</button>
           : <button className="primary" onClick={() => setJoining(true)}><Plus size={16} />Unirse a un curso</button>}
-      </div>
+      />
+
+      <dl className="kpis">
+        <div className="kpi"><dt>Cursos activos</dt><dd>{courses?.length ?? '–'}</dd></div>
+        {teacher
+          ? <div className="kpi"><dt>Entregas por calificar</dt><dd>{toGrade}</dd></div>
+          : <div className="kpi"><dt>Tareas pendientes</dt><dd>{todo.length}</dd></div>}
+        <div className="kpi"><dt>Mensajes sin leer</dt><dd>{unread}</dd></div>
+        {teacher
+          ? <div className="kpi"><dt>Alumnos</dt><dd>{students}</dd></div>
+          : <div className="kpi"><dt>Próxima entrega</dt><dd style={{ fontSize: 22, paddingTop: 8 }}>{next ? fmtDate(next.dueDate) : 'Ninguna'}</dd></div>}
+      </dl>
 
       <div className="split">
-        <section>
+        <section aria-labelledby="cursos-h">
+          <h2 id="cursos-h" className="section-title" style={{ marginBottom: 0 }}>Cursos</h2>
           {courses === null ? <Spinner /> : courses.length === 0 ? (
             <Empty>{teacher ? 'Aún no tienes cursos. Crea el primero.' : 'Aún no estás en ningún curso. Pide el código a tu profesor.'}</Empty>
-          ) : <div className="grid">{courses.map(c => <CourseCard key={c.id} course={c} />)}</div>}
+          ) : (
+            <div className="card flush table-wrap" style={{ borderTop: 0 }}>
+              <table className="course-table">
+                <caption className="sr-only">Lista de cursos</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Curso</th><th scope="col" className="hide-sm">Grupo</th>
+                    <th scope="col" className="hide-md">{teacher ? 'Alumnos' : 'Profesor'}</th>
+                    {teacher && <th scope="col" className="hide-sm">Código</th>}
+                    <th scope="col"><span className="sr-only">Accesos</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {courses.map(c => (
+                    <tr key={c.id}>
+                      <td><Link className="title" to={`/courses/${c.id}/stream`}><CourseAvatar title={c.title} color={c.color} />{c.title}</Link></td>
+                      <td className="hide-sm">{c.section ?? '—'}</td>
+                      <td className="hide-md">{teacher ? <span className="mono">{c.studentCount}</span> : c.teacherName}</td>
+                      {teacher && <td className="hide-sm"><span className="badge mono">{c.joinCode}</span></td>}
+                      <td><span className="row" style={{ justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
+                        <Link className="btn small" to={`/courses/${c.id}/assignments`}>Trabajo</Link>
+                        <Link className="btn small" to={`/courses/${c.id}/chat`}>Chat</Link>
+                      </span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
 
-        <aside className="stack">
-          <h3>{teacher ? 'Por calificar' : 'Para hacer'}</h3>
-          <div className="card flush">
-            {todo.length === 0 && <p className="muted row" style={{ padding: 16 }}><CircleCheck size={16} style={{ color: 'var(--ok)' }} />{teacher ? 'Todo calificado' : 'Sin tareas pendientes'}</p>}
+        <aside aria-labelledby="pend-h" className="stack" style={{ gap: 0 }}>
+          <h2 id="pend-h" className="section-title">{teacher ? 'Por calificar' : 'Para hacer'}</h2>
+          <div className="card flush" style={{ borderTop: 0 }}>
+            {todo.length === 0 && <p className="muted row" style={{ padding: 16 }}><CircleCheck size={16} style={{ color: 'var(--ok)' }} aria-hidden="true" />{teacher ? 'Todo calificado' : 'Sin tareas pendientes'}</p>}
             {todo.slice(0, 6).map(t => (
               <Link key={`${t.kind}${t.assignmentId}`} to={`/courses/${t.courseId}/assignments`} className="todo-item">
-                <span className="cdot" style={{ background: t.courseColor }} />
+                <span className="cdot" style={{ background: t.courseColor }} aria-hidden="true" />
                 <div className="grow" style={{ minWidth: 0 }}>
                   <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</div>
                   <small className={t.overdue ? 'error' : 'faint'}>{t.kind === 'GRADE' ? `${t.pendingCount} por calificar` : (t.overdue ? 'Atrasada · ' : '') + fmtDateTime(t.dueDate)}</small>
                 </div>
               </Link>
             ))}
-            {todo.length > 6 && <Link to="/todo" className="todo-item muted">Ver las {todo.length}<ChevronRight size={14} /></Link>}
+            {todo.length > 6 && <Link to="/todo" className="todo-item muted">Ver las {todo.length}<ChevronRight size={14} aria-hidden="true" /></Link>}
           </div>
         </aside>
       </div>

@@ -61,6 +61,7 @@ function Teacher({ courseId }: { courseId: number }) {
         <ErrorText error={error} />
         <div className="table-wrap">
           <table>
+            <caption className="sr-only">Hoja de asistencia del día</caption>
             <tbody>
               {ids.map(id => (
                 <tr key={id}>
@@ -82,10 +83,11 @@ function Teacher({ courseId }: { courseId: number }) {
       </div>
 
       <section className="stack" style={{ gap: 8 }}>
-        <h3>Resumen del curso</h3>
+        <h2 className="section-title">Resumen del curso</h2>
         <div className="card flush table-wrap">
           <table>
-            <thead><tr><th>Alumno</th><th>Sesiones</th><th>Presente</th><th>Retrasos</th><th>Faltas</th><th>Justif.</th><th>Asistencia</th></tr></thead>
+            <caption className="sr-only">Resumen de asistencia por alumno</caption>
+            <thead><tr><th scope="col">Alumno</th><th scope="col">Sesiones</th><th scope="col">Presente</th><th scope="col">Retrasos</th><th scope="col">Faltas</th><th scope="col">Justif.</th><th scope="col">Asistencia</th></tr></thead>
             <tbody>
               {summary.map(r => (
                 <tr key={r.studentId}>

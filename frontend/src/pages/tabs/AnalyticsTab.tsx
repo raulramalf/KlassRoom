@@ -16,7 +16,8 @@ export default function AnalyticsTab({ courseId }: { courseId: number }) {
       </p>
       <div className="card" style={{ padding: 0, overflowX: 'auto' }}>
         <table>
-          <thead><tr><th>Alumno</th><th>Riesgo</th><th>Nota media</th><th>Sin entregar</th><th>Motivos</th></tr></thead>
+          <caption className="sr-only">Riesgo de abandono por alumno, de mayor a menor</caption>
+          <thead><tr><th scope="col">Alumno</th><th scope="col">Riesgo</th><th scope="col">Nota media</th><th scope="col">Sin entregar</th><th scope="col">Motivos</th></tr></thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.studentId}>

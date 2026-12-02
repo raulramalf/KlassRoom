@@ -5,6 +5,7 @@ import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import CourseForm from '../components/CourseForm'
+import { Crumbs } from '../components/PageHeader'
 import { usePageTitle } from '../lib/title'
 import { Empty, Spinner } from '../components/ui'
 import StreamTab from './tabs/StreamTab'
@@ -65,23 +66,30 @@ export default function CoursePage() {
     try { await navigator.clipboard.writeText(course.joinCode ?? ''); toast('Código copiado') } catch { toast('No se pudo copiar', 'error') }
   }
 
+  const tabLabel = tabs.find(t => t.key === tab)?.label ?? 'Tablón'
   return (
     <div style={{ ['--course' as string]: course.color }}>
-      <div className="banner">
-        <div className="row between" style={{ alignItems: 'flex-start' }}>
-          <div>
+      <Crumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Cursos', to: '/' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]} />
+      <header className="course-head">
+        <div className="ch-top">
+          <div style={{ minWidth: 0 }}>
+            <p className="eyebrow">{course.section ?? 'Curso'}</p>
             <h1>{course.title}</h1>
-            <p>{[course.section, `Profesor: ${course.teacherName}`].filter(Boolean).join(' · ')}</p>
+            {course.description && <p className="ph-desc">{course.description}</p>}
           </div>
           <div className="row">
-            {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} />Código <strong className="mono">{course.joinCode}</strong></button>}
-            {teacher && <button onClick={() => setEditing(true)}><Settings size={14} />Ajustes</button>}
-            {teacher && <button onClick={archive}><Archive size={14} />Archivar</button>}
-            {!teacher && <button onClick={leave}><LogOut size={14} />Abandonar</button>}
+            {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} aria-hidden="true" />Código <strong className="mono">{course.joinCode}</strong></button>}
+            {teacher && <button onClick={() => setEditing(true)}><Settings size={14} aria-hidden="true" />Ajustes</button>}
+            {teacher && <button onClick={archive}><Archive size={14} aria-hidden="true" />Archivar</button>}
+            {!teacher && <button onClick={leave}><LogOut size={14} aria-hidden="true" />Abandonar</button>}
           </div>
         </div>
-        {course.description && <p style={{ marginTop: 10, maxWidth: 720 }}>{course.description}</p>}
-      </div>
+        <dl className="ch-meta">
+          <div><dt>Profesor</dt><dd>{course.teacherName}</dd></div>
+          <div><dt>Alumnos</dt><dd className="mono">{course.studentCount}</dd></div>
+          {course.section && <div><dt>Grupo</dt><dd>{course.section}</dd></div>}
+        </dl>
+      </header>
 
       <nav className="tabs" aria-label="Secciones del curso">
         {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.icon}{t.label}</NavLink>)}

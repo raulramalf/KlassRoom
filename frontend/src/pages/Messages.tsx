@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { fmtTime, timeAgo } from '../lib/format'
 import { wsUrl } from '../lib/chat'
 import { usePageTitle } from '../lib/title'
+import { PageHeader } from '../components/PageHeader'
 import { Avatar, Empty, ErrorText, Spinner, useAction } from '../components/ui'
 
 /** Mensajes privados profesor ↔ alumno (solo entre personas que comparten un curso). */
@@ -55,7 +56,7 @@ export default function Messages() {
   if (convs === null) return <Spinner />
   return (
     <>
-      <div className="page-head"><div><h1>Mensajes</h1><p>Conversaciones privadas con {user?.role === 'TEACHER' ? 'tus alumnos' : 'tus profesores'}.</p></div></div>
+      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Mensajes' }]} eyebrow="Comunicación" title="Mensajes" description={`Conversaciones privadas con ${user?.role === 'TEACHER' ? 'tus alumnos' : 'tus profesores'}.`} />
       {convs.length === 0 ? (
         <Empty icon={<MessageSquare size={22} />}>{user?.role === 'TEACHER' ? 'Cuando tengas alumnos en tus cursos podrás escribirles aquí.' : 'Únete a un curso para poder escribir a tu profesor.'}</Empty>
       ) : (
