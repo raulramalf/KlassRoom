@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { CalendarClock, ChevronLeft, ChevronRight, ClipboardList, FileText, X } from 'lucide-react'
 import { api, type CalendarItem, type Course, type EventKind } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { usePageTitle } from '../lib/title'
 import { fmtTime, localKey } from '../lib/format'
 import { useToast } from '../lib/toast'
 import { ErrorText, useAction } from '../components/ui'
@@ -13,6 +14,7 @@ const month = new Intl.DateTimeFormat('es', { month: 'long', year: 'numeric' })
 const longDay = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' })
 
 export default function CalendarPage() {
+  usePageTitle('Calendario')
   const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const [cursor, setCursor] = useState(() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1) })

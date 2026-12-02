@@ -16,3 +16,6 @@ frontend/src-tauri/gen/
 *.iml
 .DS_Store
 Thumbs.db
+
+# Archivos subidos en local
+backend/data/

@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { Archive, ClipboardList, Copy, GraduationCap, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users } from 'lucide-react'
+import { Archive, ClipboardList, Copy, GraduationCap, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users, Video } from 'lucide-react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import CourseForm from '../components/CourseForm'
+import { usePageTitle } from '../lib/title'
 import { Empty, Spinner } from '../components/ui'
 import StreamTab from './tabs/StreamTab'
 import AssignmentsTab from './tabs/AssignmentsTab'
@@ -12,6 +13,7 @@ import PeopleTab from './tabs/PeopleTab'
 import GradesTab from './tabs/GradesTab'
 import AttendanceTab from './tabs/AttendanceTab'
 import ChatTab from './tabs/ChatTab'
+import MeetingTab from './tabs/MeetingTab'
 import PathTab from './tabs/PathTab'
 import AnalyticsTab from './tabs/AnalyticsTab'
 
@@ -25,6 +27,7 @@ export default function CoursePage() {
   const [editing, setEditing] = useState(false)
   const nav = useNavigate()
   const toast = useToast()
+  usePageTitle(course?.title)
 
   const load = useCallback(() => {
     api.course(courseId).then(setCourse).catch(() => setMissing(true))
@@ -41,6 +44,7 @@ export default function CoursePage() {
     { key: 'grades', label: 'Calificaciones', icon: <GraduationCap size={16} /> },
     { key: 'attendance', label: 'Asistencia', icon: <UserCheck size={16} /> },
     { key: 'chat', label: 'Chat', icon: <MessageSquare size={16} /> },
+    { key: 'meeting', label: 'Reunión', icon: <Video size={16} /> },
     { key: 'path', label: 'Ruta de aprendizaje', icon: <Route size={16} /> },
     ...(teacher ? [{ key: 'analytics', label: 'Alumnos en riesgo', icon: <TriangleAlert size={16} /> }] : []),
   ]
@@ -88,7 +92,8 @@ export default function CoursePage() {
       {tab === 'people' && <PeopleTab courseId={courseId} teacher={teacher} />}
       {tab === 'grades' && <GradesTab courseId={courseId} teacher={teacher} />}
       {tab === 'attendance' && <AttendanceTab courseId={courseId} teacher={teacher} />}
-      {tab === 'chat' && <ChatTab courseId={courseId} />}
+      {tab === 'chat' && <ChatTab courseId={courseId} teacher={teacher} />}
+      {tab === 'meeting' && <MeetingTab courseId={courseId} teacher={teacher} />}
       {tab === 'path' && <PathTab courseId={courseId} teacher={teacher} />}
       {tab === 'analytics' && teacher && <AnalyticsTab courseId={courseId} />}
 

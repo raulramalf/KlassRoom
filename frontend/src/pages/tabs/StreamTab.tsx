@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ExternalLink, Link2, Megaphone, Paperclip, Trash2, X } from 'lucide-react'
-import { api, type Post, type PostType } from '../../lib/api'
+import { api, type Attachment, type Post, type PostType } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { safeHref, timeAgo } from '../../lib/format'
 import { useToast } from '../../lib/toast'
+import { AttachmentList, FilePicker } from '../../components/Attachments'
 import { Avatar, Empty, ErrorText, Spinner, useAction } from '../../components/ui'
 
 export default function StreamTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
@@ -26,13 +27,14 @@ function Composer({ courseId, onPublished }: { courseId: number; onPublished: ()
   const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [link, setLink] = useState('')
+  const [files, setFiles] = useState<Attachment[]>([])
   const { busy, error, run } = useAction()
   const toast = useToast()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    if (await run(() => api.publish(courseId, { type, title, content, linkUrl: link }))) {
-      setTitle(''); setContent(''); setLink(''); toast('Publicado. Tus alumnos recibirán una notificación.'); onPublished()
+    if (await run(() => api.publish(courseId, { type, title, content, linkUrl: link, attachmentIds: files.map(f => f.id) }))) {
+      setTitle(''); setContent(''); setLink(''); setFiles([]); toast('Publicado. Tus alumnos recibirán una notificación.'); onPublished()
     }
   }
   return (
@@ -44,6 +46,7 @@ function Composer({ courseId, onPublished }: { courseId: number; onPublished: ()
       {type === 'MATERIAL' && <label>Título<input value={title} onChange={e => setTitle(e.target.value)} maxLength={150} placeholder="Apuntes del tema 3" /></label>}
       <label>{type === 'MATERIAL' ? 'Descripción' : 'Comparte algo con tu clase'}<textarea value={content} onChange={e => setContent(e.target.value)} required maxLength={4000} /></label>
       <label>Enlace (opcional)<input type="url" value={link} onChange={e => setLink(e.target.value)} maxLength={500} placeholder="https://…" /></label>
+      <FilePicker courseId={courseId} value={files} onChange={setFiles} />
       <div className="row between"><ErrorText error={error} /><button className="primary" disabled={busy || !content.trim()}>Publicar</button></div>
     </form>
   )
@@ -75,6 +78,7 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
       </div>
       {p.title && <h2 style={{ fontSize: 17 }}>{p.title}</h2>}
       <p className="post-body">{p.content}</p>
+      <AttachmentList items={p.attachments} />
       {href && <a className="material-link" href={href} target="_blank" rel="noopener noreferrer"><Link2 size={16} /><span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.linkUrl}</span><ExternalLink size={14} /></a>}
 
       <div className="comments">

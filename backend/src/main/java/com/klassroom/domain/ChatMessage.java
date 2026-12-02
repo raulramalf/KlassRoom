@@ -25,4 +25,13 @@ public class ChatMessage {
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
+
+    private Instant editedAt;
+
+    /** Borrado lógico: el mensaje se conserva pero su contenido ya no se muestra. */
+    @Column(nullable = false)
+    private boolean deleted = false;
+
+    @ManyToOne
+    private ChatMessage replyTo;
 }

@@ -4,6 +4,7 @@ import com.klassroom.domain.*;
 import com.klassroom.repo.*;
 import com.klassroom.security.CurrentUser;
 import com.klassroom.security.UserPrincipal;
+import com.klassroom.service.AttachmentService;
 import com.klassroom.service.CourseAccess;
 import com.klassroom.service.NotificationService;
 import com.klassroom.service.PathService;
@@ -16,8 +17,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -31,11 +34,14 @@ public class AssignmentController {
     private final CourseAccess access;
     private final PathService pathService;
     private final NotificationService notifications;
+    private final AttachmentService files;
+    private final AttachmentRepository attachmentRepo;
 
     public AssignmentController(AssignmentRepository assignments, SubmissionRepository submissions,
                                 CompetencyRepository competencies, UserRepository users,
                                 CourseAccess access, PathService pathService,
-                                NotificationService notifications) {
+                                NotificationService notifications, AttachmentService files,
+                                AttachmentRepository attachmentRepo) {
         this.assignments = assignments;
         this.submissions = submissions;
         this.competencies = competencies;
@@ -43,6 +49,8 @@ public class AssignmentController {
         this.access = access;
         this.pathService = pathService;
         this.notifications = notifications;
+        this.files = files;
+        this.attachmentRepo = attachmentRepo;
     }
 
     @GetMapping("/courses/{courseId}/assignments")
@@ -58,11 +66,14 @@ public class AssignmentController {
                 .collect(Collectors.toMap(s -> s.getAssignment().getId(), Function.identity()));
         Map<Long, StepStatus> status = teacher ? Map.of() : statusByCompetency(courseId, asg, mine.values());
 
+        Map<Long, List<AttachmentDto>> aAtts = files.forAssignments(asg.stream().map(Assignment::getId).toList());
+        Map<Long, List<AttachmentDto>> sAtts = files.forSubmissions(mine.values().stream().map(Submission::getId).toList());
         return asg.stream().map(a -> {
             Long cid = a.getCompetency() == null ? null : a.getCompetency().getId();
             boolean locked = cid != null && status.get(cid) == StepStatus.LOCKED;
             Submission s = mine.get(a.getId());
-            return toDto(a, locked, s == null ? null : toDto(s));
+            return toDto(a, locked, s == null ? null : toDto(s, sAtts.getOrDefault(s.getId(), List.of())),
+                aAtts.getOrDefault(a.getId(), List.of()));
         }).toList();
     }
 
@@ -84,9 +95,11 @@ public class AssignmentController {
             a.setCompetency(c);
         }
         Assignment saved = assignments.save(a);
+        List<AttachmentDto> atts = files.link(req.attachmentIds(), course, CurrentUser.get(), att -> att.setAssignment(saved))
+            .stream().map(AttachmentService::toDto).toList();
         notifications.toStudents(course, "Nueva tarea: " + saved.getTitle(),
             course.getTitle() + " · entrega " + saved.getDueDate(), "/courses/" + courseId + "/assignments");
-        return toDto(saved, false, null);
+        return toDto(saved, false, null, atts);
     }
 
     @PostMapping("/assignments/{id}/submissions")
@@ -114,11 +127,24 @@ public class AssignmentController {
         if (s.getGrade() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "La entrega ya está calificada y no se puede modificar");
         }
+        boolean hasText = req.content() != null && !req.content().isBlank();
+        boolean hasFiles = req.attachmentIds() != null && !req.attachmentIds().isEmpty();
+        if (!hasText && !hasFiles) throw new ApiException(HttpStatus.BAD_REQUEST, "Escribe una respuesta o adjunta un archivo");
         s.setAssignment(a);
         s.setStudent(users.getReferenceById(me.id()));
-        s.setContent(req.content());
+        s.setContent(hasText ? req.content() : "");
         s.setSubmittedAt(Instant.now());
-        return toDto(submissions.save(s));
+        Submission saved = submissions.save(s);
+
+        // La lista de archivos es la deseada: se conservan los ya enlazados que sigan en ella y se borran los demás.
+        Set<Long> wanted = new HashSet<>(hasFiles ? req.attachmentIds() : List.of());
+        List<Attachment> current = attachmentRepo.findBySubmissionId(saved.getId());
+        current.stream().filter(c -> !wanted.contains(c.getId())).forEach(files::delete);
+        Set<Long> keep = current.stream().map(Attachment::getId).collect(Collectors.toSet());
+        List<Long> fresh = wanted.stream().filter(w -> !keep.contains(w)).toList();
+        files.link(fresh, course, me, att -> att.setSubmission(saved));
+        List<AttachmentDto> atts = attachmentRepo.findBySubmissionId(saved.getId()).stream().map(AttachmentService::toDto).toList();
+        return toDto(saved, atts);
     }
 
     @GetMapping("/assignments/{id}/submissions")
@@ -127,7 +153,9 @@ public class AssignmentController {
         Assignment a = assignments.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Tarea no encontrada"));
         access.requireTeacher(a.getCourse().getId(), CurrentUser.get());
-        return submissions.findByAssignmentIdOrderBySubmittedAtAsc(id).stream().map(AssignmentController::toDto).toList();
+        List<Submission> list = submissions.findByAssignmentIdOrderBySubmittedAtAsc(id);
+        Map<Long, List<AttachmentDto>> atts = files.forSubmissions(list.stream().map(Submission::getId).toList());
+        return list.stream().map(x -> toDto(x, atts.getOrDefault(x.getId(), List.of()))).toList();
     }
 
     @PutMapping("/submissions/{id}/grade")
@@ -149,7 +177,7 @@ public class AssignmentController {
             "Nota " + saved.getGrade() + "/" + s.getAssignment().getMaxPoints()
                 + (saved.getFeedback() != null && !saved.getFeedback().isBlank() ? " · " + saved.getFeedback() : ""),
             "/courses/" + course.getId() + "/grades");
-        return toDto(saved);
+        return toDto(saved, files.forSubmissions(List.of(saved.getId())).getOrDefault(saved.getId(), List.of()));
     }
 
     // ---------- helpers ----------
@@ -161,15 +189,15 @@ public class AssignmentController {
         return steps.stream().collect(Collectors.toMap(s -> s.competency().getId(), PathStep::status));
     }
 
-    private static AssignmentDto toDto(Assignment a, boolean locked, SubmissionDto sub) {
+    private static AssignmentDto toDto(Assignment a, boolean locked, SubmissionDto sub, List<AttachmentDto> atts) {
         Competency c = a.getCompetency();
         return new AssignmentDto(a.getId(), a.getTitle(), a.getDescription(), a.getDueDate(), a.getMaxPoints(),
-            c == null ? null : c.getId(), c == null ? null : c.getTitle(), locked, sub);
+            c == null ? null : c.getId(), c == null ? null : c.getTitle(), locked, sub, atts);
     }
 
-    private static SubmissionDto toDto(Submission s) {
+    private static SubmissionDto toDto(Submission s, List<AttachmentDto> atts) {
         return new SubmissionDto(s.getId(), s.getAssignment().getId(), s.getStudent().getId(),
             s.getStudent().getName(), s.getContent(), s.getSubmittedAt(), s.getGrade(),
-            s.getFeedback(), s.getGradedAt());
+            s.getFeedback(), s.getGradedAt(), atts);
     }
 }

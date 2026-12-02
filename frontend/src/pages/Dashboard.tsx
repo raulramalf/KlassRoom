@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CircleCheck, ChevronRight, Plus } from 'lucide-react'
 import { api, type Course, type TodoItem } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { usePageTitle } from '../lib/title'
 import { fmtDateTime } from '../lib/format'
 import { useToast } from '../lib/toast'
 import CourseCard from '../components/CourseCard'
@@ -10,6 +11,7 @@ import CourseForm from '../components/CourseForm'
 import { Empty, ErrorText, Modal, Spinner, useAction } from '../components/ui'
 
 export default function Dashboard() {
+  usePageTitle('Inicio')
   const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const [courses, setCourses] = useState<Course[] | null>(null)

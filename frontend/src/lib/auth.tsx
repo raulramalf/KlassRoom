@@ -7,6 +7,7 @@ interface AuthState {
   login: (email: string, password: string) => Promise<void>
   register: (name: string, email: string, password: string, role: Role) => Promise<void>
   logout: () => void
+  setSession: (r: AuthResponse) => void
 }
 
 const Ctx = createContext<AuthState | null>(null)
@@ -28,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthState>(() => ({
     user, loading, logout,
+    setSession: (r: AuthResponse) => accept(r),
     login: async (e, p) => accept(await api.login(e, p)),
     register: async (n, e, p, r) => accept(await api.register(n, e, p, r)),
   }), [user, loading, logout])

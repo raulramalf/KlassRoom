@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { usePageTitle } from '../lib/title'
 import { useToast } from '../lib/toast'
 import { Empty, Spinner } from '../components/ui'
 import CourseCard from '../components/CourseCard'
 
 export default function Archived() {
+  usePageTitle('Cursos archivados')
   const { user } = useAuth()
   const [courses, setCourses] = useState<Course[] | null>(null)
   const toast = useToast()

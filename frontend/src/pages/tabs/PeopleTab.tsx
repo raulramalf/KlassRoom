@@ -1,28 +1,60 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type People } from '../../lib/api'
+import { api, type ImportResult, type People } from '../../lib/api'
 import { useToast } from '../../lib/toast'
-import { Avatar, Spinner } from '../../components/ui'
+import { Avatar, ErrorText, Spinner, useAction } from '../../components/ui'
 
 export default function PeopleTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
   const [data, setData] = useState<People | null>(null)
+  const [online, setOnline] = useState<Set<number>>(new Set())
+  const [emails, setEmails] = useState('')
+  const [result, setResult] = useState<ImportResult | null>(null)
+  const imp = useAction()
   const toast = useToast()
   const load = useCallback(() => { api.people(courseId).then(setData) }, [courseId])
   useEffect(load, [load])
+  useEffect(() => {
+    const poll = () => api.online(courseId).then(ids => setOnline(new Set(ids))).catch(() => {})
+    poll()
+    const id = setInterval(poll, 30000)
+    return () => clearInterval(id)
+  }, [courseId])
+
+  const runImport = async () => {
+    const list = emails.split(/[\s,;]+/).map(e => e.trim()).filter(Boolean)
+    if (list.length === 0) return
+    const r = await imp.run(() => api.importStudents(courseId, list))
+    if (r) { setResult(r); setEmails(''); load(); if (r.enrolled.length) toast(`${r.enrolled.length} alumnos añadidos`) }
+  }
 
   if (!data) return <Spinner />
   return (
     <div className="stack" style={{ gap: 22, maxWidth: 720 }}>
       <section className="stack" style={{ gap: 8 }}>
         <h3>Profesor</h3>
-        <div className="card row"><Avatar name={data.teacher.name} size="lg" /><div><strong>{data.teacher.name}</strong><div className="muted" style={{ fontSize: 12 }}>{data.teacher.email}</div></div></div>
+        <div className="card row"><Avatar name={data.teacher.name} size="lg" />{online.has(data.teacher.id) && <span className="online" title="En línea" />}<div><strong>{data.teacher.name}</strong><div className="muted" style={{ fontSize: 12 }}>{data.teacher.email}</div></div></div>
       </section>
+      {teacher && (
+        <section className="card stack">
+          <h2>Añadir alumnos por correo</h2>
+          <p className="muted">Pega los correos (separados por comas, espacios o líneas). Solo se añaden quienes ya tienen cuenta de alumno; no se crean cuentas.</p>
+          <textarea value={emails} onChange={e => setEmails(e.target.value)} placeholder="ana@colegio.es, luis@colegio.es" aria-label="Correos de los alumnos" />
+          <ErrorText error={imp.error} />
+          <div><button className="primary" onClick={runImport} disabled={imp.busy || !emails.trim()}>Añadir al curso</button></div>
+          {result && (
+            <div className="stack" style={{ gap: 4 }}>
+              <span>Añadidos: <strong>{result.enrolled.length}</strong> · Ya estaban: <strong>{result.alreadyIn}</strong></span>
+              {result.notFound.length > 0 && <span className="muted">Sin cuenta de alumno ({result.notFound.length}): {result.notFound.join(', ')}. Pídeles que se registren y se unan con el código del curso.</span>}
+            </div>
+          )}
+        </section>
+      )}
       <section className="stack" style={{ gap: 8 }}>
         <h3>Compañeros · {data.students.length}</h3>
         <div className="card flush">
           {data.students.length === 0 && <p className="muted" style={{ padding: 18 }}>Todavía no hay alumnos. Comparte el código del curso.</p>}
           {data.students.map(s => (
             <div key={s.id} className="todo-item" style={{ cursor: 'default' }}>
-              <Avatar name={s.name} />
+              <Avatar name={s.name} />{online.has(s.id) && <span className="online" title="En línea" />}
               <div className="grow"><div>{s.name}</div>{teacher && <small className="faint">{s.email}</small>}</div>
               {teacher && <button className="ghost small danger" onClick={async () => {
                 if (!window.confirm(`¿Quitar a ${s.name} del curso? Sus entregas se conservan.`)) return

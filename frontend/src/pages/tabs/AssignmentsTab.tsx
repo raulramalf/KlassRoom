@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Lock } from 'lucide-react'
-import { api, type Assignment, type PathStep, type Submission } from '../../lib/api'
+import { api, type Assignment, type Attachment, type PathStep, type Submission } from '../../lib/api'
 import { fmtDate, isOverdue } from '../../lib/format'
+import { AttachmentList, FilePicker } from '../../components/Attachments'
 import { Empty, ErrorText, Spinner, useAction } from '../../components/ui'
 
 export default function AssignmentsTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
@@ -28,7 +29,8 @@ export default function AssignmentsTab({ courseId, teacher }: { courseId: number
             </div>
           </div>
           {a.description && <p className="muted">{a.description}</p>}
-          {teacher ? <SubmissionsPanel assignment={a} /> : <StudentPanel assignment={a} onChange={load} />}
+          <AttachmentList items={a.attachments} />
+          {teacher ? <SubmissionsPanel assignment={a} /> : <StudentPanel courseId={courseId} assignment={a} onChange={load} />}
         </div>
       ))}
     </div>
@@ -41,15 +43,16 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
   const [due, setDue] = useState('')
   const [points, setPoints] = useState(100)
   const [comp, setComp] = useState('')
+  const [files, setFiles] = useState<Attachment[]>([])
   const { busy, error, run } = useAction()
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     const ok = await run(() => api.createAssignment(courseId, {
-      title, description, maxPoints: points, competencyId: comp ? Number(comp) : null,
+      title, description, maxPoints: points, competencyId: comp ? Number(comp) : null, attachmentIds: files.map(f => f.id),
       dueDate: new Date(due).toISOString(),
     }))
-    if (ok) { setTitle(''); setDescription(''); setDue(''); onCreated() }
+    if (ok) { setTitle(''); setDescription(''); setDue(''); setFiles([]); onCreated() }
   }
   return (
     <form className="card stack" onSubmit={submit}>
@@ -65,14 +68,16 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
         </label>
       </div>
       <label>Enunciado<textarea value={description} onChange={e => setDescription(e.target.value)} maxLength={4000} /></label>
+      <FilePicker courseId={courseId} value={files} onChange={setFiles} />
       <div className="row between"><ErrorText error={error} /><button className="primary" disabled={busy}>Publicar tarea</button></div>
     </form>
   )
 }
 
-function StudentPanel({ assignment: a, onChange }: { assignment: Assignment; onChange: () => void }) {
+function StudentPanel({ courseId, assignment: a, onChange }: { courseId: number; assignment: Assignment; onChange: () => void }) {
   const s = a.submission
   const [content, setContent] = useState(s?.content ?? '')
+  const [files, setFiles] = useState<Attachment[]>(s?.attachments ?? [])
   const { busy, error, run } = useAction()
 
   if (a.locked) return <p className="muted row"><Lock size={15} />Bloqueada: domina primero la competencia anterior.</p>
@@ -81,14 +86,16 @@ function StudentPanel({ assignment: a, onChange }: { assignment: Assignment; onC
       <div className="stack" style={{ gap: 6 }}>
         <div className="row"><span className="badge ok">Calificada</span><strong>{s.grade} / {a.maxPoints}</strong></div>
         {s.feedback && <p className="muted">“{s.feedback}”</p>}
+        <AttachmentList items={s.attachments} />
       </div>
     )
   }
   return (
-    <form className="stack" style={{ gap: 8 }} onSubmit={async e => { e.preventDefault(); if (await run(() => api.submit(a.id, content))) onChange() }}>
+    <form className="stack" style={{ gap: 8 }} onSubmit={async e => { e.preventDefault(); if (await run(() => api.submit(a.id, content, files.map(f => f.id)))) onChange() }}>
       {s && <span className="badge warn" style={{ width: 'fit-content' }}>Entregada · pendiente de corrección</span>}
-      <textarea value={content} onChange={e => setContent(e.target.value)} required maxLength={10000} placeholder="Escribe tu respuesta…" aria-label="Respuesta" />
-      <div className="row between"><ErrorText error={error} /><button className="primary" disabled={busy}>{s ? 'Actualizar entrega' : 'Entregar'}</button></div>
+      <textarea value={content} onChange={e => setContent(e.target.value)} maxLength={10000} placeholder="Escribe tu respuesta o adjunta un archivo…" aria-label="Respuesta" />
+      <FilePicker courseId={courseId} value={files} onChange={setFiles} />
+      <div className="row between"><ErrorText error={error} /><button className="primary" disabled={busy || (!content.trim() && files.length === 0)}>{s ? 'Actualizar entrega' : 'Entregar'}</button></div>
     </form>
   )
 }
@@ -115,7 +122,8 @@ function GradeRow({ s, max, onSaved }: { s: Submission; max: number; onSaved: ()
     <form className="card stack" style={{ background: 'var(--input-bg)', gap: 8 }}
       onSubmit={async e => { e.preventDefault(); if (await run(() => api.grade(s.id, Number(grade), feedback))) onSaved() }}>
       <div className="row between"><strong>{s.studentName}</strong><span className="faint">{fmtDate(s.submittedAt)}</span></div>
-      <p className="msg-body">{s.content}</p>
+      {s.content && <p className="msg-body">{s.content}</p>}
+      <AttachmentList items={s.attachments} />
       <div className="row" style={{ alignItems: 'end' }}>
         <label style={{ width: 110 }}>Nota (/{max})<input type="number" min={0} max={max} value={grade} onChange={e => setGrade(e.target.value)} required /></label>
         <label style={{ flex: 1, minWidth: 180 }}>Feedback<input value={feedback} onChange={e => setFeedback(e.target.value)} maxLength={2000} /></label>

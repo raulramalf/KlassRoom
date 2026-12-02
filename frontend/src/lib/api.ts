@@ -14,12 +14,12 @@ export interface PathStep {
 export interface Submission {
   id: number; assignmentId: number; studentId: number; studentName: string
   content: string; submittedAt: string; grade: number | null
-  feedback: string | null; gradedAt: string | null
+  feedback: string | null; gradedAt: string | null; attachments: Attachment[]
 }
 export interface Assignment {
   id: number; title: string; description: string | null; dueDate: string; maxPoints: number
   competencyId: number | null; competencyTitle: string | null; locked: boolean
-  submission: Submission | null
+  submission: Submission | null; attachments: Attachment[]
 }
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 export interface Risk {
@@ -27,17 +27,28 @@ export interface Risk {
   avgGradePercent: number | null; overdueCount: number; missingCount: number
   daysSinceActivity: number; factors: string[]
 }
+export interface Reaction { emoji: string; userIds: number[] }
 export interface ChatMessage {
   id: number; courseId: number; senderId: number; senderName: string; content: string; createdAt: string
+  editedAt: string | null; deleted: boolean; replyTo: { id: number; senderName: string; preview: string } | null
+  reactions: Reaction[]
 }
+export interface ChatEvent { type: 'CREATED' | 'UPDATED'; message: ChatMessage }
+export interface Dm { id: number; senderId: number; recipientId: number; content: string; createdAt: string }
+export interface Conversation { user: User; lastMessage: string | null; lastAt: string | null; unread: number }
+export interface SearchResult { type: 'COURSE' | 'POST' | 'ASSIGNMENT' | 'PERSON'; title: string; subtitle: string; link: string; color: string }
+export interface Meeting { url: string; provider: string }
+export interface ImportResult { enrolled: string[]; alreadyIn: number; notFound: string[] }
+export const REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '😮']
 
 const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 // Navegador en dev: vacío (proxy de Vite). Vercel: URL del backend. App de escritorio sin URL: backend local.
 export type PostType = 'ANNOUNCEMENT' | 'MATERIAL'
 export interface Comment { id: number; authorId: number; authorName: string; content: string; createdAt: string }
+export interface Attachment { id: number; name: string; size: number; contentType: string; uploaderId: number }
 export interface Post {
   id: number; type: PostType; title: string | null; content: string; linkUrl: string | null
-  authorId: number; authorName: string; createdAt: string; comments: Comment[]
+  authorId: number; authorName: string; createdAt: string; comments: Comment[]; attachments: Attachment[]
 }
 export interface People { teacher: User; students: User[] }
 export type CellStatus = 'GRADED' | 'SUBMITTED' | 'MISSING' | 'PENDING'
@@ -98,10 +109,10 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   const res = await fetch(API_BASE + path, {
     method,
     headers: {
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined && !(body instanceof FormData) ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   })
   if (res.status === 401 && token && !path.startsWith('/api/auth/')) onUnauthorized()
   if (!res.ok) {
@@ -128,7 +139,7 @@ export const api = {
   removeStudent: (id: number, studentId: number) => request<void>('DELETE', `/api/courses/${id}/students/${studentId}`),
   people: (id: number) => request<People>('GET', `/api/courses/${id}/people`),
   stream: (id: number) => request<Post[]>('GET', `/api/courses/${id}/stream`),
-  publish: (id: number, p: { type: PostType; title: string; content: string; linkUrl: string }) =>
+  publish: (id: number, p: { type: PostType; title: string; content: string; linkUrl: string; attachmentIds?: number[] }) =>
     request<Post>('POST', `/api/courses/${id}/stream`, p),
   deletePost: (id: number) => request<void>('DELETE', `/api/posts/${id}`),
   comment: (postId: number, content: string) => request<Comment>('POST', `/api/posts/${postId}/comments`, { content }),
@@ -154,13 +165,50 @@ export const api = {
   addCompetency: (id: number, title: string, description: string, masteryThreshold: number) =>
     request<PathStep>('POST', `/api/courses/${id}/competencies`, { title, description, masteryThreshold }),
   assignments: (id: number) => request<Assignment[]>('GET', `/api/courses/${id}/assignments`),
-  createAssignment: (id: number, a: { title: string; description: string; dueDate: string; maxPoints: number; competencyId: number | null }) =>
+  createAssignment: (id: number, a: { title: string; description: string; dueDate: string; maxPoints: number; competencyId: number | null; attachmentIds?: number[] }) =>
     request<Assignment>('POST', `/api/courses/${id}/assignments`, a),
-  submit: (assignmentId: number, content: string) =>
-    request<Submission>('POST', `/api/assignments/${assignmentId}/submissions`, { content }),
+  submit: (assignmentId: number, content: string, attachmentIds: number[] = []) =>
+    request<Submission>('POST', `/api/assignments/${assignmentId}/submissions`, { content, attachmentIds }),
   submissions: (assignmentId: number) => request<Submission[]>('GET', `/api/assignments/${assignmentId}/submissions`),
   grade: (submissionId: number, grade: number, feedback: string) =>
     request<Submission>('PUT', `/api/submissions/${submissionId}/grade`, { grade, feedback }),
   risk: (id: number) => request<Risk[]>('GET', `/api/courses/${id}/analytics/risk`),
   messages: (id: number) => request<ChatMessage[]>('GET', `/api/courses/${id}/messages`),
+  editMessage: (id: number, content: string) => request<ChatMessage>('PUT', `/api/messages/${id}`, { content }),
+  deleteMessage: (id: number) => request<ChatMessage>('DELETE', `/api/messages/${id}`),
+  reactMessage: (id: number, emoji: string) => request<ChatMessage>('POST', `/api/messages/${id}/reactions`, { emoji }),
+  online: (courseId: number) => request<number[]>('GET', `/api/courses/${courseId}/online`),
+  upload: (courseId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<Attachment>('POST', `/api/courses/${courseId}/files`, form)
+  },
+  deleteFile: (id: number) => request<void>('DELETE', `/api/files/${id}`),
+  dmConversations: () => request<Conversation[]>('GET', '/api/dm/conversations'),
+  dmUnread: () => request<{ count: number }>('GET', '/api/dm/unread'),
+  dmThread: (userId: number) => request<Dm[]>('GET', `/api/dm/${userId}`),
+  dmSend: (userId: number, content: string) => request<Dm>('POST', `/api/dm/${userId}`, { content }),
+  search: (q: string) => request<SearchResult[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
+  meeting: (courseId: number) => request<Meeting>('GET', `/api/courses/${courseId}/meeting`),
+  announceMeeting: (courseId: number) => request<void>('POST', `/api/courses/${courseId}/meeting/announce`),
+  updateProfile: (name: string) => request<AuthResponse>('PUT', '/api/me', { name }),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    request<void>('PUT', '/api/me/password', { currentPassword, newPassword }),
+  importStudents: (courseId: number, emails: string[]) =>
+    request<ImportResult>('POST', `/api/courses/${courseId}/students/import`, { emails }),
+}
+
+/** Descarga un archivo con el token (un enlace normal no puede enviar la cabecera Authorization). */
+export async function downloadFile(id: number, name: string): Promise<void> {
+  const token = tokenStore.get()
+  const res = await fetch(`${API_BASE}/api/files/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!res.ok) throw new ApiError(res.status, 'No se pudo descargar el archivo')
+  const url = URL.createObjectURL(await res.blob())
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 10000)
 }

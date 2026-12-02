@@ -73,10 +73,30 @@ class ChatWebSocketTest {
         StompSession teacherWs = connect(teacher);
         teacherWs.send("/app/courses/" + courseId + "/chat", Map.of("content", "Hola clase"));
 
-        Map<String, Object> msg = inbox.poll(5, TimeUnit.SECONDS);
-        assertThat(msg).isNotNull();
+        Map<String, Object> event = inbox.poll(5, TimeUnit.SECONDS);
+        assertThat(event).isNotNull();
+        assertThat(event.get("type")).isEqualTo("CREATED");
+        Map<String, Object> msg = (Map<String, Object>) event.get("message");
         assertThat(msg.get("content")).isEqualTo("Hola clase");
         assertThat(msg.get("senderName")).isEqualTo("wt@test.dev");
+
+        // Presencia: el alumno conectado figura "en línea" para los miembros del curso.
+        HttpHeaders h = new HttpHeaders();
+        h.setBearerAuth(teacher);
+        String online = rest.exchange("/api/courses/" + courseId + "/online", org.springframework.http.HttpMethod.GET,
+            new HttpEntity<>(h), String.class).getBody();
+        assertThat(online).contains(String.valueOf((Integer) JsonPath.read(
+            rest.exchange("/api/me", org.springframework.http.HttpMethod.GET, new HttpEntity<>(h), String.class).getBody(), "$.id")));
+
+        // "X está escribiendo…" llega a los demás miembros.
+        BlockingQueue<Map<String, Object>> typing = new LinkedBlockingQueue<>();
+        studentWs.subscribe("/topic/courses/" + courseId + "/typing", new StompFrameHandler() {
+            public Type getPayloadType(StompHeaders hh) { return Map.class; }
+            public void handleFrame(StompHeaders hh, Object payload) { typing.add((Map<String, Object>) payload); }
+        });
+        Thread.sleep(300);
+        teacherWs.send("/app/courses/" + courseId + "/typing", "");
+        assertThat(typing.poll(5, TimeUnit.SECONDS)).isNotNull();
     }
 
     @Test

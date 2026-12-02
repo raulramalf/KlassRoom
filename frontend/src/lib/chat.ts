@@ -1,22 +1,28 @@
 import { Client } from '@stomp/stompjs'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { API_BASE, api, tokenStore, type ChatMessage } from './api'
+import { API_BASE, api, tokenStore, type ChatEvent, type ChatMessage } from './api'
 
-function wsUrl(): string {
+export function wsUrl(): string {
   if (API_BASE) return API_BASE.replace(/^http/, 'ws') + '/ws'
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`
 }
 
-/** Historial por REST + mensajes nuevos por STOMP/WebSocket. */
+/** Historial por REST + eventos en vivo por STOMP: mensajes, ediciones, reacciones, "escribiendo…" y presencia. */
 export function useCourseChat(courseId: number) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [connected, setConnected] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [typing, setTyping] = useState<Record<number, { name: string; until: number }>>({})
+  const [online, setOnline] = useState<Set<number>>(new Set())
   const client = useRef<Client | null>(null)
+  const lastTyping = useRef(0)
 
   useEffect(() => {
     let cancelled = false
     api.messages(courseId).then(m => { if (!cancelled) setMessages(m) }).catch(e => setError(e.message))
+    const loadOnline = () => api.online(courseId).then(ids => { if (!cancelled) setOnline(new Set(ids)) }).catch(() => {})
+    loadOnline()
+    const poll = setInterval(loadOnline, 30000)
 
     const c = new Client({
       brokerURL: wsUrl(),
@@ -25,9 +31,21 @@ export function useCourseChat(courseId: number) {
       onConnect: () => {
         setConnected(true)
         setError(null)
+        loadOnline()
         c.subscribe(`/topic/courses/${courseId}/chat`, frame => {
-          const msg: ChatMessage = JSON.parse(frame.body)
-          setMessages(prev => (prev.some(p => p.id === msg.id) ? prev : [...prev, msg]))
+          const ev: ChatEvent = JSON.parse(frame.body)
+          setMessages(prev => {
+            const i = prev.findIndex(p => p.id === ev.message.id)
+            if (i === -1) return ev.type === 'CREATED' ? [...prev, ev.message] : prev
+            const next = [...prev]
+            next[i] = ev.message
+            return next
+          })
+          if (ev.type === 'CREATED') setTyping(t => { const { [ev.message.senderId]: _gone, ...rest } = t; return rest })
+        })
+        c.subscribe(`/topic/courses/${courseId}/typing`, frame => {
+          const t: { userId: number; name: string } = JSON.parse(frame.body)
+          setTyping(prev => ({ ...prev, [t.userId]: { name: t.name, until: Date.now() + 4000 } }))
         })
       },
       onWebSocketClose: () => setConnected(false),
@@ -35,15 +53,30 @@ export function useCourseChat(courseId: number) {
     })
     c.activate()
     client.current = c
-    return () => { cancelled = true; setConnected(false); void c.deactivate() }
+
+    const expire = setInterval(() => setTyping(t => {
+      const now = Date.now()
+      const keep = Object.entries(t).filter(([, v]) => v.until > now)
+      return keep.length === Object.keys(t).length ? t : Object.fromEntries(keep)
+    }), 1000)
+    return () => { cancelled = true; clearInterval(poll); clearInterval(expire); setConnected(false); void c.deactivate() }
   }, [courseId])
 
-  const send = useCallback((content: string) => {
+  const send = useCallback((content: string, replyToId?: number) => {
     const text = content.trim()
     if (!text || !client.current?.connected) return false
-    client.current.publish({ destination: `/app/courses/${courseId}/chat`, body: JSON.stringify({ content: text }) })
+    lastTyping.current = 0 // tras enviar, la siguiente pulsación vuelve a avisar enseguida
+    client.current.publish({ destination: `/app/courses/${courseId}/chat`, body: JSON.stringify({ content: text, replyToId: replyToId ?? null }) })
     return true
   }, [courseId])
 
-  return { messages, connected, error, send }
+  /** Avisa a los demás de que estás escribiendo (como máximo una vez cada 2,5 s). */
+  const notifyTyping = useCallback(() => {
+    const now = Date.now()
+    if (now - lastTyping.current < 2500 || !client.current?.connected) return
+    lastTyping.current = now
+    client.current.publish({ destination: `/app/courses/${courseId}/typing`, body: '' })
+  }, [courseId])
+
+  return { messages, connected, error, send, notifyTyping, typingNames: Object.values(typing).map(t => t.name), online }
 }

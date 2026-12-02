@@ -3,6 +3,7 @@ package com.klassroom.ws;
 import com.klassroom.security.JwtService;
 import com.klassroom.security.UserPrincipal;
 import com.klassroom.service.CourseAccess;
+import com.klassroom.service.PresenceService;
 import com.klassroom.web.ApiException;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
@@ -25,14 +26,17 @@ import java.util.regex.Pattern;
  */
 @Component
 public class StompAuthInterceptor implements ChannelInterceptor {
-    private static final Pattern CHAT_TOPIC = Pattern.compile("^/topic/courses/(\\d+)/chat$");
+    private static final Pattern COURSE_TOPIC = Pattern.compile("^/topic/courses/(\\d+)/(chat|typing)$");
+    private static final Pattern DM_TOPIC = Pattern.compile("^/topic/users/(\\d+)/dm$");
 
     private final JwtService jwt;
     private final CourseAccess access;
+    private final PresenceService presence;
 
-    public StompAuthInterceptor(JwtService jwt, CourseAccess access) {
+    public StompAuthInterceptor(JwtService jwt, CourseAccess access, PresenceService presence) {
         this.jwt = jwt;
         this.access = access;
+        this.presence = presence;
     }
 
     @Override
@@ -50,14 +54,23 @@ public class StompAuthInterceptor implements ChannelInterceptor {
                 .orElseThrow(() -> new MessagingException("Token no válido"));
             acc.setUser(new UsernamePasswordAuthenticationToken(
                 p, null, List.of(new SimpleGrantedAuthority("ROLE_" + p.role().name()))));
+            presence.connected(acc.getSessionId(), p.id());
         } else if (cmd == StompCommand.SUBSCRIBE) {
             UserPrincipal p = principal(acc);
-            Matcher m = CHAT_TOPIC.matcher(acc.getDestination() == null ? "" : acc.getDestination());
-            if (!m.matches()) throw new MessagingException("Destino no permitido");
-            try {
-                access.requireMember(Long.valueOf(m.group(1)), p);
-            } catch (ApiException e) {
-                throw new MessagingException("No perteneces a este curso");
+            String dest = acc.getDestination() == null ? "" : acc.getDestination();
+            Matcher course = COURSE_TOPIC.matcher(dest);
+            Matcher dm = DM_TOPIC.matcher(dest);
+            if (course.matches()) {
+                try {
+                    access.requireMember(Long.valueOf(course.group(1)), p);
+                } catch (ApiException e) {
+                    throw new MessagingException("No perteneces a este curso");
+                }
+            } else if (dm.matches()) {
+                // Cada usuario solo puede escuchar su propio buzón de mensajes privados.
+                if (!Long.valueOf(dm.group(1)).equals(p.id())) throw new MessagingException("Destino no permitido");
+            } else {
+                throw new MessagingException("Destino no permitido");
             }
         } else if (cmd == StompCommand.SEND) {
             principal(acc);

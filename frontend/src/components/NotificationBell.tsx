@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Bell } from 'lucide-react'
 import { api, type Notifications } from '../lib/api'
 import { timeAgo } from '../lib/format'
+import { desktopNotificationsEnabled } from '../lib/prefs'
 import { useDismiss } from './ui'
 
 export default function NotificationBell() {
@@ -12,7 +13,21 @@ export default function NotificationBell() {
   const close = useCallback(() => setOpen(false), [])
   const ref = useDismiss<HTMLDivElement>(open, close)
 
-  const load = useCallback(() => { api.notifications().then(setData).catch(() => {}) }, [])
+  const seenMax = useRef<number | null>(null)
+
+  const load = useCallback(() => {
+    api.notifications().then(d => {
+      setData(d)
+      const max = d.items.reduce((m, n) => Math.max(m, n.id), 0)
+      // Avisos del sistema para lo nuevo (si el usuario los activó en Ajustes); no en la primera carga.
+      if (seenMax.current !== null && desktopNotificationsEnabled()) {
+        d.items.filter(n => !n.read && n.id > seenMax.current!).slice(0, 3).forEach(n => {
+          try { new Notification(n.title, { body: n.body ?? undefined, tag: `klassroom-${n.id}` }) } catch { /* no disponible */ }
+        })
+      }
+      seenMax.current = Math.max(seenMax.current ?? 0, max)
+    }).catch(() => {})
+  }, [])
   useEffect(() => {
     load()
     const id = setInterval(load, 30000)

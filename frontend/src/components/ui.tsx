@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { X } from 'lucide-react'
+import { Inbox, X } from 'lucide-react'
 import type { RiskLevel, StepStatus } from '../lib/api'
 
-export const Spinner = () => <div className="center" role="status" aria-label="Cargando"><div className="spinner" /></div>
-export const Empty = ({ children }: { children: ReactNode }) => <div className="empty">{children}</div>
+/** Esqueleto de carga (mantiene el nombre Spinner por compatibilidad con las pantallas existentes). */
+export const Spinner = () => <div className="skeleton" role="status" aria-label="Cargando"><i /><i /><i /></div>
+export const Empty = ({ children, icon }: { children: ReactNode; icon?: ReactNode }) => (
+  <div className="empty"><span className="empty-ico">{icon ?? <Inbox size={22} />}</span><div>{children}</div></div>
+)
 export const ErrorText = ({ error }: { error: string | null }) => error ? <p className="error" role="alert">{error}</p> : null
 
 export const Logo = () => (
@@ -26,15 +29,30 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   return <span className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">{initials}</span>
 }
 
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+
+/** Diálogo accesible: atrapa el foco con Tab, se cierra con Escape y devuelve el foco al elemento que lo abrió. */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const previous = document.activeElement as HTMLElement | null
+    const first = box.current?.querySelector<HTMLElement>('[autofocus],input,textarea,select') ?? box.current?.querySelector<HTMLElement>(FOCUSABLE)
+    first?.focus()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { onClose(); return }
+      if (e.key !== 'Tab' || !box.current) return
+      const items = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE))
+      if (items.length === 0) return
+      const a = items[0]!, z = items[items.length - 1]!
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus() }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus() }
+    }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    return () => { window.removeEventListener('keydown', onKey); previous?.focus?.() }
   }, [onClose])
   return (
     <div className="overlay" onMouseDown={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
+      <div className="modal" ref={box} role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
         <div className="row between"><h2 style={{ fontSize: 17 }}>{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
         {children}
       </div>

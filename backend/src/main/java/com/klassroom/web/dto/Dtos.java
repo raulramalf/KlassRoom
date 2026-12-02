@@ -54,19 +54,20 @@ public final class Dtos {
         @Size(max = 4000) String description,
         @NotNull Instant dueDate,
         @Min(1) @Max(1000) Integer maxPoints,
-        Long competencyId) {}
+        Long competencyId,
+        List<Long> attachmentIds) {}
 
     public record AssignmentDto(Long id, String title, String description, Instant dueDate,
                                 int maxPoints, Long competencyId, String competencyTitle,
-                                boolean locked, SubmissionDto submission) {}
+                                boolean locked, SubmissionDto submission, List<AttachmentDto> attachments) {}
 
-    public record SubmissionRequest(@NotBlank @Size(max = 10000) String content) {}
+    public record SubmissionRequest(@Size(max = 10000) String content, List<Long> attachmentIds) {}
 
     public record GradeRequest(@NotNull @Min(0) Integer grade, @Size(max = 2000) String feedback) {}
 
     public record SubmissionDto(Long id, Long assignmentId, Long studentId, String studentName,
                                 String content, Instant submittedAt, Integer grade,
-                                String feedback, Instant gradedAt) {}
+                                String feedback, Instant gradedAt, List<AttachmentDto> attachments) {}
 
     // ---- Analítica ----
     public record RiskDto(Long studentId, String studentName, int riskScore, RiskLevel level,
@@ -74,20 +75,48 @@ public final class Dtos {
                           long daysSinceActivity, List<String> factors) {}
 
     // ---- Chat ----
-    public record ChatInput(@NotBlank @Size(max = 2000) String content) {}
+    public record ChatInput(@NotBlank @Size(max = 2000) String content, Long replyToId) {}
+    public record ReplyDto(Long id, String senderName, String preview) {}
+    public record ReactionDto(String emoji, List<Long> userIds) {}
     public record ChatMessageDto(Long id, Long courseId, Long senderId, String senderName,
-                                 String content, Instant createdAt) {}
+                                 String content, Instant createdAt, Instant editedAt, boolean deleted,
+                                 ReplyDto replyTo, List<ReactionDto> reactions) {}
+    /** type: CREATED | UPDATED (edición, borrado o reacciones). */
+    public record ChatEvent(String type, ChatMessageDto message) {}
+    public record EditMessageRequest(@NotBlank @Size(max = 2000) String content) {}
+    public record ReactionRequest(@NotBlank @Size(max = 16) String emoji) {}
+    public record TypingDto(Long userId, String name) {}
+
+    // ---- Archivos ----
+    public record AttachmentDto(Long id, String name, long size, String contentType, Long uploaderId) {}
+
+    // ---- Mensajes privados ----
+    public record DmRequest(@NotBlank @Size(max = 2000) String content) {}
+    public record DmDto(Long id, Long senderId, Long recipientId, String content, Instant createdAt) {}
+    public record ConversationDto(UserDto user, String lastMessage, Instant lastAt, long unread) {}
+    public record UnreadDto(long count) {}
+
+    // ---- Búsqueda, reuniones, cuenta, importación ----
+    /** type: COURSE | POST | ASSIGNMENT | PERSON */
+    public record SearchResultDto(String type, String title, String subtitle, String link, String color) {}
+    public record MeetingDto(String url, String provider) {}
+    public record UpdateProfileRequest(@NotBlank @Size(max = 100) String name) {}
+    public record PasswordRequest(@NotBlank String currentPassword, @NotBlank @Size(min = 8, max = 100) String newPassword) {}
+    public record ImportRequest(@NotEmpty @Size(max = 200) List<@NotBlank String> emails) {}
+    public record ImportResultDto(List<String> enrolled, int alreadyIn, List<String> notFound) {}
 
     // ---- Tablón ----
     public record PostRequest(
         @NotNull PostType type,
         @Size(max = 150) String title,
         @NotBlank @Size(max = 4000) String content,
-        @Size(max = 500) String linkUrl) {}
+        @Size(max = 500) String linkUrl,
+        List<Long> attachmentIds) {}
     public record CommentRequest(@NotBlank @Size(max = 1000) String content) {}
     public record CommentDto(Long id, Long authorId, String authorName, String content, Instant createdAt) {}
     public record PostDto(Long id, PostType type, String title, String content, String linkUrl,
-                          Long authorId, String authorName, Instant createdAt, List<CommentDto> comments) {}
+                          Long authorId, String authorName, Instant createdAt, List<CommentDto> comments,
+                          List<AttachmentDto> attachments) {}
 
     // ---- Personas ----
     public record PeopleDto(UserDto teacher, List<UserDto> students) {}

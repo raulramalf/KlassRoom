@@ -42,7 +42,22 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | GET | `/api/todo` | cualquiera | Alumno: por entregar. Profesor: por calificar |
 | GET | `/api/notifications` | cualquiera | `{unread, items}` (últimas 50) |
 | POST | `/api/notifications/read-all` · `/{id}/read` | cualquiera | Marca como leídas |
+| POST | `/api/courses/{id}/files` | miembro | Sube un archivo (multipart `file`, máx. 10 MB, lista blanca de tipos). Queda pendiente hasta enlazarlo con `attachmentIds` |
+| GET | `/api/files/{id}` | miembro | Descarga (`attachment`, `nosniff`). Las entregas solo las ven su autor y el profesor |
+| DELETE | `/api/files/{id}` | dueño (pendiente) o profesor | Borra el archivo |
+| PUT | `/api/messages/{id}` | autor | Edita un mensaje del chat |
+| DELETE | `/api/messages/{id}` | autor o profesor | Borrado lógico |
+| POST | `/api/messages/{id}/reactions` | miembro | Alterna una reacción `{emoji}` (lista cerrada de 8) |
+| GET | `/api/courses/{id}/online` | miembro | Ids de miembros conectados |
+| GET | `/api/dm/conversations` · `/api/dm/unread` | cualquiera | Conversaciones y no leídos |
+| GET/POST | `/api/dm/{userId}` | profesor ↔ alumno con curso en común | Hilo (marca leído) / enviar |
+| GET | `/api/search?q=` | cualquiera | Cursos, publicaciones, tareas y personas de mis cursos (mín. 2 caracteres) |
+| GET | `/api/courses/{id}/meeting` | miembro | Enlace de la sala Jitsi (secreto por curso) |
+| POST | `/api/courses/{id}/meeting/announce` | profesor del curso | Avisa a los alumnos |
+| POST | `/api/courses/{id}/students/import` | profesor del curso | Añade alumnos que ya tienen cuenta `{emails}` |
+| PUT | `/api/me` · `/api/me/password` | cualquiera | Cambia nombre / contraseña |
 
 ## WebSocket (STOMP)
 - Endpoint: `/ws` · `CONNECT` con cabecera `Authorization: Bearer <token>`.
-- Suscribirse: `/topic/courses/{id}/chat` · Enviar: `/app/courses/{id}/chat` con `{ "content": "..." }`.
+- Suscribirse: `/topic/courses/{id}/chat` (eventos `{type: CREATED|UPDATED, message}`), `/topic/courses/{id}/typing` y `/topic/users/{miId}/dm` (solo el propio buzón).
+- Enviar: `/app/courses/{id}/chat` con `{ "content": "...", "replyToId": null }` · `/app/courses/{id}/typing`.

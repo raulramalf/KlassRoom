@@ -48,6 +48,25 @@ public class AuthController {
         return new UserDto(p.id(), p.name(), p.email(), p.role());
     }
 
+    @PutMapping("/me")
+    public AuthResponse updateProfile(@Valid @RequestBody UpdateProfileRequest req) {
+        User u = users.findById(CurrentUser.get().id()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "No autenticado"));
+        u.setName(req.name().trim());
+        users.save(u);
+        return new AuthResponse(jwt.generate(u), toDto(u)); // token nuevo con el nombre actualizado
+    }
+
+    @PutMapping("/me/password")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void changePassword(@Valid @RequestBody PasswordRequest req) {
+        User u = users.findById(CurrentUser.get().id()).orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "No autenticado"));
+        if (!encoder.matches(req.currentPassword(), u.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "La contraseña actual no es correcta");
+        }
+        u.setPasswordHash(encoder.encode(req.newPassword()));
+        users.save(u);
+    }
+
     private static UserDto toDto(User u) {
         return new UserDto(u.getId(), u.getName(), u.getEmail(), u.getRole());
     }

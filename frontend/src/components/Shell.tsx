@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Archive, CalendarDays, CircleCheck, House, LogOut, Menu, Moon, Plus, Search, Sun } from 'lucide-react'
+import { Archive, CalendarDays, CircleCheck, House, LogOut, Menu, MessageSquare, Moon, Plus, Search, Settings as SettingsIcon, Sun, WifiOff } from 'lucide-react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
 import CommandPalette from './CommandPalette'
 import NotificationBell from './NotificationBell'
+import ErrorBoundary from './ErrorBoundary'
+import { ShortcutsModal, useShortcuts } from './Shortcuts'
 import { Avatar, CourseAvatar, Logo, useDismiss } from './ui'
 
 function RailLink({ to, end, icon, label, badge }: { to: string; end?: boolean; icon: React.ReactNode; label: string; badge?: number }) {
@@ -24,11 +26,30 @@ export default function Shell() {
   const [todoCount, setTodoCount] = useState(0)
   const [drawer, setDrawer] = useState(false)
   const [menu, setMenu] = useState(false)
+  const [dmUnread, setDmUnread] = useState(0)
+  const [online, setOnline] = useState(navigator.onLine)
+  const [help, setHelp] = useState(false)
   const loc = useLocation()
   const nav = useNavigate()
   const closeMenu = useCallback(() => setMenu(false), [])
   const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu)
   const teacher = user?.role === 'TEACHER'
+  const openHelp = useCallback(() => setHelp(true), [])
+  useShortcuts(openHelp)
+
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false)
+    window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  }, [])
+
+  // Mensajes privados sin leer (se refresca al navegar y cada 30 s).
+  useEffect(() => {
+    const load = () => api.dmUnread().then(r => setDmUnread(r.count)).catch(() => {})
+    load()
+    const id = setInterval(load, 30000)
+    return () => clearInterval(id)
+  }, [loc.pathname])
 
   // Recarga datos laterales al navegar (crear/unirse/archivar, tareas entregadas…).
   useEffect(() => {
@@ -41,6 +62,7 @@ export default function Shell() {
 
   return (
     <div className="app">
+      <a href="#contenido" className="skip">Saltar al contenido</a>
       <header className="topbar">
         <button className="tb menu-btn" onClick={() => setDrawer(d => !d)} aria-label="Abrir menú"><Menu size={20} /></button>
         <div className="brand"><span className="brand-mark"><Logo /></span><span className="name">KlassRoom</span></div>
@@ -60,6 +82,7 @@ export default function Shell() {
                 <Avatar name={user.name} size="lg" />
                 <div style={{ minWidth: 0 }}><strong>{user.name}</strong><div className="muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</div><span className="badge" style={{ marginTop: 4 }}>{teacher ? 'Profesor' : 'Alumno'}</span></div>
               </div>
+              <button className="menu-item" onClick={() => { setMenu(false); nav('/settings') }}><SettingsIcon size={15} />Ajustes</button>
               <button className="menu-item" onClick={logout}><LogOut size={15} />Cerrar sesión</button>
             </div>
           )}
@@ -69,6 +92,7 @@ export default function Shell() {
       <div className={`sidenav${drawer ? ' open' : ''}`}>
         <nav className="rail" aria-label="Navegación principal">
           <RailLink to="/" end icon={<House size={20} />} label="Inicio" />
+          <RailLink to="/messages" icon={<MessageSquare size={20} />} label="Mensajes" badge={dmUnread} />
           <RailLink to="/calendar" icon={<CalendarDays size={20} />} label="Calendario" />
           <RailLink to="/todo" icon={<CircleCheck size={20} />} label={teacher ? 'Calificar' : 'Pendientes'} badge={todoCount} />
           <RailLink to="/archived" icon={<Archive size={20} />} label="Archivo" />
@@ -88,8 +112,10 @@ export default function Shell() {
       </div>
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
 
-      <div className="main-scroll"><main className="main"><Outlet /></main></div>
+      {!online && <div className="offline" role="alert"><WifiOff size={14} style={{ verticalAlign: -2, marginRight: 6 }} />Sin conexión. Reconectando…</div>}
+      <div className="main-scroll"><main className="main" id="contenido" tabIndex={-1}><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></main></div>
       <CommandPalette />
+      {help && <ShortcutsModal onClose={() => setHelp(false)} />}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import com.klassroom.repo.PostCommentRepository;
 import com.klassroom.repo.UserRepository;
 import com.klassroom.security.CurrentUser;
 import com.klassroom.security.UserPrincipal;
+import com.klassroom.service.AttachmentService;
 import com.klassroom.service.CourseAccess;
 import com.klassroom.service.NotificationService;
 import com.klassroom.web.dto.Dtos.*;
@@ -27,14 +28,19 @@ public class StreamController {
     private final UserRepository users;
     private final CourseAccess access;
     private final NotificationService notifications;
+    private final AttachmentService files;
+    private final com.klassroom.repo.AttachmentRepository attachmentRepo;
 
     public StreamController(AnnouncementRepository posts, PostCommentRepository comments, UserRepository users,
-                            CourseAccess access, NotificationService notifications) {
+                            CourseAccess access, NotificationService notifications,
+                            AttachmentService files, com.klassroom.repo.AttachmentRepository attachmentRepo) {
         this.posts = posts;
         this.comments = comments;
         this.users = users;
         this.access = access;
         this.notifications = notifications;
+        this.files = files;
+        this.attachmentRepo = attachmentRepo;
     }
 
     @GetMapping("/courses/{courseId}/stream")
@@ -46,7 +52,8 @@ public class StreamController {
             : comments.findByPostIdInOrderByCreatedAtAsc(list.stream().map(Announcement::getId).toList()).stream()
                 .collect(Collectors.groupingBy(c -> c.getPost().getId(),
                     Collectors.mapping(StreamController::toDto, Collectors.toList())));
-        return list.stream().map(p -> toDto(p, byPost.getOrDefault(p.getId(), List.of()))).toList();
+        Map<Long, List<AttachmentDto>> atts = files.forPosts(list.stream().map(Announcement::getId).toList());
+        return list.stream().map(p -> toDto(p, byPost.getOrDefault(p.getId(), List.of()), atts.getOrDefault(p.getId(), List.of()))).toList();
     }
 
     @PostMapping("/courses/{courseId}/stream")
@@ -63,11 +70,13 @@ public class StreamController {
         a.setContent(req.content().strip());
         a.setLinkUrl(Links.requireHttp(req.linkUrl()));
         a = posts.save(a);
+        final Announcement saved = a;
+        List<AttachmentDto> atts = files.link(req.attachmentIds(), course, me, att -> att.setPost(saved)).stream().map(AttachmentService::toDto).toList();
 
         String label = a.getType() == PostType.MATERIAL ? "Nuevo material" : "Nuevo anuncio";
         notifications.toStudents(course, label + " en " + course.getTitle(),
             a.getTitle() != null ? a.getTitle() : a.getContent(), "/courses/" + courseId + "/stream");
-        return toDto(a, List.of());
+        return toDto(a, List.of(), atts);
     }
 
     @DeleteMapping("/posts/{id}")
@@ -77,6 +86,7 @@ public class StreamController {
         Announcement a = posts.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Publicación no encontrada"));
         access.requireTeacher(a.getCourse().getId(), CurrentUser.get());
         comments.deleteByPostId(id);
+        attachmentRepo.findByPostId(id).forEach(files::delete);
         posts.delete(a);
     }
 
@@ -116,8 +126,8 @@ public class StreamController {
         return new CommentDto(c.getId(), c.getAuthor().getId(), c.getAuthor().getName(), c.getContent(), c.getCreatedAt());
     }
 
-    private static PostDto toDto(Announcement a, List<CommentDto> cs) {
+    private static PostDto toDto(Announcement a, List<CommentDto> cs, List<AttachmentDto> atts) {
         return new PostDto(a.getId(), a.getType(), a.getTitle(), a.getContent(), a.getLinkUrl(),
-            a.getAuthor().getId(), a.getAuthor().getName(), a.getCreatedAt(), cs);
+            a.getAuthor().getId(), a.getAuthor().getName(), a.getCreatedAt(), cs, atts);
     }
 }

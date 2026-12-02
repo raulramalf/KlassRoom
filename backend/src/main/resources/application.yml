@@ -1,6 +1,10 @@
 spring:
   application:
     name: klassroom
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
   profiles:
     default: dev
   jpa:
@@ -22,6 +26,12 @@ management:
         include: health
 
 klassroom:
+  storage:
+    # Carpeta de archivos subidos. En Render/Heroku el disco es efímero: usar un disco persistente o S3.
+    dir: ${STORAGE_DIR:./data/uploads}
+  meetings:
+    # Servidor Jitsi para las reuniones. Se puede apuntar a una instancia propia del centro.
+    base-url: ${MEETINGS_BASE_URL:https://meet.jit.si}
   jwt:
     # En producción debe venir de la variable de entorno JWT_SECRET (>= 32 caracteres).
     secret: ${JWT_SECRET:}

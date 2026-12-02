@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { api, type Course } from '../lib/api'
+import { api, type Course, type SearchResult } from '../lib/api'
 import { useAuth } from '../lib/auth'
 
 interface Cmd { id: string; label: string; hint?: string; run: () => void }
@@ -11,6 +11,7 @@ export default function CommandPalette() {
   const [query, setQuery] = useState('')
   const [sel, setSel] = useState(0)
   const [courses, setCourses] = useState<Course[]>([])
+  const [remote, setRemote] = useState<SearchResult[]>([])
   const nav = useNavigate()
   const { logout } = useAuth()
   const input = useRef<HTMLInputElement>(null)
@@ -25,7 +26,7 @@ export default function CommandPalette() {
   }, [])
 
   useEffect(() => {
-    if (open) { setQuery(''); setSel(0); api.courses().then(setCourses).catch(() => setCourses([])); setTimeout(() => input.current?.focus(), 0) }
+    if (open) { setQuery(''); setRemote([]); setSel(0); api.courses().then(setCourses).catch(() => setCourses([])); setTimeout(() => input.current?.focus(), 0) }
   }, [open])
 
   const commands = useMemo<Cmd[]>(() => [
@@ -38,11 +39,22 @@ export default function CommandPalette() {
       { id: `c${c.id}g`, label: `${c.title} · Calificaciones`, hint: 'Curso', run: () => nav(`/courses/${c.id}/grades`) },
       { id: `c${c.id}c`, label: `${c.title} · Chat`, hint: 'Curso', run: () => nav(`/courses/${c.id}/chat`) },
     ]),
+    { id: 'msg', label: 'Ir a Mensajes', hint: 'Navegar', run: () => nav('/messages') },
+    { id: 'set', label: 'Ir a Ajustes', hint: 'Navegar', run: () => nav('/settings') },
     { id: 'out', label: 'Cerrar sesión', hint: 'Cuenta', run: logout },
   ], [courses, nav, logout])
 
-  const filtered = commands.filter(c => c.label.toLowerCase().includes(query.toLowerCase()))
+  const TYPE_LABEL = { COURSE: 'Curso', POST: 'Publicación', ASSIGNMENT: 'Tarea', PERSON: 'Persona' } as const
+  const found: Cmd[] = remote.map((r, i) => ({ id: `r${i}`, label: r.title, hint: `${TYPE_LABEL[r.type]} · ${r.subtitle}`, run: () => nav(r.link) }))
+  const filtered = [...commands.filter(c => c.label.toLowerCase().includes(query.toLowerCase())), ...found]
   useEffect(() => setSel(0), [query])
+
+  // Búsqueda en el servidor (cursos, publicaciones, tareas y personas) con retardo para no saturar.
+  useEffect(() => {
+    if (!open || query.trim().length < 2) { setRemote([]); return }
+    const id = setTimeout(() => { api.search(query.trim()).then(setRemote).catch(() => setRemote([])) }, 250)
+    return () => clearTimeout(id)
+  }, [query, open])
 
   if (!open) return null
   const exec = (c?: Cmd) => { if (c) { setOpen(false); c.run() } }

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api, type TodoItem } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { usePageTitle } from '../lib/title'
 import { fmtDateTime } from '../lib/format'
 import { Empty, Spinner } from '../components/ui'
 
 export default function Todo() {
+  usePageTitle('Pendientes')
   const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const [items, setItems] = useState<TodoItem[] | null>(null)

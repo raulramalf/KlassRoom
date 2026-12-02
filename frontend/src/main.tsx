@@ -8,15 +8,21 @@ import { AuthProvider } from './lib/auth'
 import { ToastProvider } from './lib/toast'
 import './lib/theme'
 import App from './App'
+import ErrorBoundary from './components/ErrorBoundary'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <App />
+          <ErrorBoundary><App /></ErrorBoundary>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>
   </StrictMode>,
 )
+
+// PWA: registra el service worker solo en producción y fuera de la app de escritorio (Tauri).
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !('__TAURI_INTERNALS__' in window)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}) })
+}
