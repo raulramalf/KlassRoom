@@ -36,9 +36,9 @@ public class Course {
     @Column(nullable = false)
     private boolean archived = false;
 
-    /** Sufijo secreto de la sala de reunión (no adivinable). Se genera la primera vez que se pide. */
-    @Column(length = 40)
-    private String meetingToken;
+    /** Enlace de Google Meet del curso (lo guarda el profesor). */
+    @Column(length = 200)
+    private String meetingUrl;
 
     @Column(nullable = false)
     private Instant createdAt = Instant.now();

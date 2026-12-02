@@ -37,7 +37,12 @@ export interface ChatEvent { type: 'CREATED' | 'UPDATED'; message: ChatMessage }
 export interface Dm { id: number; senderId: number; recipientId: number; content: string; createdAt: string }
 export interface Conversation { user: User; lastMessage: string | null; lastAt: string | null; unread: number }
 export interface SearchResult { type: 'COURSE' | 'POST' | 'ASSIGNMENT' | 'PERSON'; title: string; subtitle: string; link: string; color: string }
-export interface Meeting { url: string; provider: string }
+export interface Meeting { url: string | null; provider: string; createUrl: string }
+export interface CourseOverview {
+  courseId: number; title: string; color: string; section: string | null; students: number
+  averagePercent: number | null; attendancePercent: number | null; atRisk: number; toGrade: number
+  pending: number; nextDue: string | null
+}
 export interface ImportResult { enrolled: string[]; alreadyIn: number; notFound: string[] }
 export const REACTIONS = ['👍', '❤️', '😂', '🎉', '👀', '✅', '🙏', '😮']
 
@@ -190,7 +195,10 @@ export const api = {
   dmSend: (userId: number, content: string) => request<Dm>('POST', `/api/dm/${userId}`, { content }),
   search: (q: string) => request<SearchResult[]>('GET', `/api/search?q=${encodeURIComponent(q)}`),
   meeting: (courseId: number) => request<Meeting>('GET', `/api/courses/${courseId}/meeting`),
+  setMeeting: (courseId: number, url: string) => request<Meeting>('PUT', `/api/courses/${courseId}/meeting`, { url }),
+  clearMeeting: (courseId: number) => request<Meeting>('DELETE', `/api/courses/${courseId}/meeting`),
   announceMeeting: (courseId: number) => request<void>('POST', `/api/courses/${courseId}/meeting/announce`),
+  overview: () => request<CourseOverview[]>('GET', '/api/overview'),
   updateProfile: (name: string) => request<AuthResponse>('PUT', '/api/me', { name }),
   changePassword: (currentPassword: string, newPassword: string) =>
     request<void>('PUT', '/api/me/password', { currentPassword, newPassword }),

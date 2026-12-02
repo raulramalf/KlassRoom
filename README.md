@@ -26,10 +26,11 @@ búsqueda, notificaciones) y apps de centros escolares como iPasen (asistencia, 
 | **Ruta adaptativa** | Competencias que se desbloquean al dominar la anterior; el backend bloquea lo no desbloqueado | ✅ |
 | **Chat del curso** | Tiempo real, **respuestas con cita, reacciones, edición y borrado, "escribiendo…", presencia en línea, @menciones resaltadas** | ✅ |
 | **Mensajes privados** | Profesor ↔ alumno que comparten curso, en tiempo real, con contador de no leídos | ✅ |
-| **Reuniones** | Videollamada por curso con **Jitsi Meet** (sala secreta, aviso a la clase) | ✅ enlace/integración; no procesa vídeo |
+| **Reuniones** | **Google Meet** por curso: el profesor crea la reunión en Meet, guarda el enlace (validado) y avisa a la clase; los alumnos entran desde la plataforma | ✅ enlace; no crea reuniones automáticamente |
 | **Búsqueda global** | Cursos, publicaciones, tareas y personas desde `Ctrl K` o `/` | ✅ |
 | Calificaciones y asistencia | Libro de notas, "mis notas", pasar lista, % de asistencia | ✅ |
 | Calendario y pendientes | Entregas y eventos de todos los cursos; por entregar / por calificar | ✅ |
+| **Inicio** | Indicadores, **resumen por curso** (nota media, asistencia, alumnos en riesgo, por calificar / pendientes) y agenda de 7 días | ✅ |
 | Notificaciones | Campana en la app + **avisos del sistema** opcionales (con la pestaña abierta) | ✅ |
 | Alumnos en riesgo | Indicador explicable | ✅ heurística; ML pendiente |
 | **Accesibilidad** | Tema de **alto contraste**, modo "sistema", enlace "saltar al contenido", foco atrapado en diálogos, atajos de teclado (`?`), foco visible, respeta "reducir movimiento" | ✅ sin auditoría formal |
@@ -42,7 +43,7 @@ búsqueda, notificaciones) y apps de centros escolares como iPasen (asistencia, 
 
 Es un MVP sólido, no un sustituto completo de Teams, Classroom o iPasen. Lo que falta no se arregla solo con código:
 
-- **Videollamadas propias, grabación y pizarra**: las reuniones delegan en Jitsi (servidor público por defecto o uno propio del centro con `MEETINGS_BASE_URL`).
+- **Crear reuniones de Google Meet automáticamente, programarlas o grabarlas**: requiere iniciar sesión con Google (OAuth) y la API de Google Calendar/Meet, con credenciales del centro. Hoy el profesor crea la reunión en Meet y pega el enlace. Meet no se puede incrustar: siempre se abre en otra pestaña.
 - **Inicio de sesión con Google/Microsoft (SSO)**: requiere registrar la app en cada proveedor y claves del centro.
 - **Correo y notificaciones push reales** (con la app cerrada): requiere un servicio de correo y claves de notificaciones push.
 - **Apps nativas de iOS/Android**: la PWA instalable las sustituye en parte; las nativas son otro proyecto.

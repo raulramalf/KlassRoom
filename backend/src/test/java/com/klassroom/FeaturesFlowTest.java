@@ -118,6 +118,14 @@ class FeaturesFlowTest {
         call(get("/api/notifications"), student, null)
             .andExpect(jsonPath("$.items[?(@.title=='Tarea calificada: Ensayo')]").exists());
 
+        // ---- Resumen por curso (inicio) ----
+        call(get("/api/overview"), teacher, null)
+            .andExpect(jsonPath("$[0].students").value(1)).andExpect(jsonPath("$[0].averagePercent").value(80))
+            .andExpect(jsonPath("$[0].toGrade").value(0)).andExpect(jsonPath("$[0].attendancePercent").value(100));
+        call(get("/api/overview"), student, null)
+            .andExpect(jsonPath("$[0].averagePercent").value(80)).andExpect(jsonPath("$[0].pending").value(0))
+            .andExpect(jsonPath("$[0].attendancePercent").value(100)).andExpect(jsonPath("$[0].title").value("Hist"));
+
         // ---- Calendario ----
         call(post("/api/courses/" + cid + "/events"), student,
             "{\"title\":\"x\",\"startsAt\":\"2029-06-01T10:00:00Z\",\"kind\":\"EXAM\"}").andExpect(status().isForbidden());

@@ -70,3 +70,20 @@ sobre el primario `#C94B49` 4,6:1.
 - No hay pruebas en Safari, Firefox ni móviles reales: se usó Chromium.
 - Las fuentes IBM Plex se empaquetan con la aplicación (funcionan sin conexión).
 - El indicador de riesgo y los colores de estado dependen del texto y del color; no hay iconografía adicional.
+
+## Segunda iteración
+Tras la primera entrega se reforzó la estructura para parecerse más a un software de gestión profesional:
+
+- **Marco oscuro continuo** (barra superior + barra lateral) sobre un lienzo de arena, con la marca "K" y el color
+  Sand Dune como marcador de la sección activa; bloque de usuario al pie de la barra lateral.
+- **Inicio con datos reales**: indicadores, **resumen por curso** con barras de nota media y asistencia (la cifra
+  siempre acompaña al color), alumnos en riesgo, entregas por calificar y agenda de los próximos 7 días.
+- **Cabecera de curso compacta** y **pestañas fijas** al desplazarse (menos altura perdida en cada sección).
+- **Trabajo de clase en lista + detalle**: lista de tareas con su estado a la izquierda y el detalle (enunciado,
+  archivos, entrega o corrección) a la derecha, en vez de una pila de tarjetas.
+- **Reuniones con Google Meet** (guiadas en tres pasos) en lugar de una sala integrada.
+- Presencia "en línea" y avisos de mensajes privados mientras la aplicación esté abierta (conexión de sesión).
+
+Se repitieron las mediciones sobre esta versión: axe-core **0 incumplimientos** en las 20 combinaciones, reflujo a
+320 px, zoom al 200 %, foco visible, tamaño de objetivos y espaciado de texto, todos correctos. Los límites de arriba
+siguen vigentes.

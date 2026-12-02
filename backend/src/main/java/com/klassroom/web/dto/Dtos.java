@@ -99,7 +99,9 @@ public final class Dtos {
     // ---- Búsqueda, reuniones, cuenta, importación ----
     /** type: COURSE | POST | ASSIGNMENT | PERSON */
     public record SearchResultDto(String type, String title, String subtitle, String link, String color) {}
-    public record MeetingDto(String url, String provider) {}
+    /** url: enlace guardado (o null). createUrl: dirección que abre Google Meet para crear una reunión nueva. */
+    public record MeetingDto(String url, String provider, String createUrl) {}
+    public record MeetingRequest(@NotBlank @Size(max = 200) String url) {}
     public record UpdateProfileRequest(@NotBlank @Size(max = 100) String name) {}
     public record PasswordRequest(@NotBlank String currentPassword, @NotBlank @Size(min = 8, max = 100) String newPassword) {}
     public record ImportRequest(@NotEmpty @Size(max = 200) List<@NotBlank String> emails) {}
@@ -155,6 +157,12 @@ public final class Dtos {
     /** kind: SUBMIT (alumno) | GRADE (profesor) */
     public record TodoItemDto(String kind, Long courseId, String courseTitle, String courseColor, Long assignmentId,
                               String title, Instant dueDate, boolean overdue, int pendingCount) {}
+
+    // ---- Resumen por curso (inicio) ----
+    /** Profesor: students, averagePercent y attendancePercent son de la clase. Alumno: son propios. */
+    public record CourseOverviewDto(Long courseId, String title, String color, String section, int students,
+                                    Integer averagePercent, Integer attendancePercent, int atRisk, int toGrade,
+                                    int pending, Instant nextDue) {}
 
     // ---- Notificaciones ----
     public record NotificationDto(Long id, Long courseId, String title, String body, String link,

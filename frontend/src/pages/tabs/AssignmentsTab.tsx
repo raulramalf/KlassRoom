@@ -5,34 +5,79 @@ import { fmtDate, isOverdue } from '../../lib/format'
 import { AttachmentList, FilePicker } from '../../components/Attachments'
 import { Empty, ErrorText, Spinner, useAction } from '../../components/ui'
 
+function statusOf(a: Assignment): { label: string; cls: string } {
+  const sub = a.submission
+  if (a.locked) return { label: 'Bloqueada', cls: '' }
+  if (sub?.grade != null) return { label: `${sub.grade}/${a.maxPoints}`, cls: 'ok' }
+  if (sub) return { label: 'Entregada', cls: 'warn' }
+  if (isOverdue(a.dueDate)) return { label: 'Vencida', cls: 'danger' }
+  return { label: 'Pendiente', cls: 'brand' }
+}
+
 export default function AssignmentsTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
   const [items, setItems] = useState<Assignment[] | null>(null)
   const [comps, setComps] = useState<PathStep[]>([])
+  const [selected, setSelected] = useState<number | 'new' | null>(null)
   const load = useCallback(() => {
-    api.assignments(courseId).then(setItems)
+    api.assignments(courseId).then(list => {
+      setItems(list)
+      // Al entrar se abre la primera tarea que requiere atención (alumno) o la primera de la lista.
+      setSelected(cur => cur ?? (teacher ? list[0]?.id ?? null : (list.find(a => !a.submission && !a.locked) ?? list[0])?.id ?? null))
+    })
     if (teacher) api.path(courseId).then(setComps)
   }, [courseId, teacher])
   useEffect(load, [load])
 
   if (!items) return <Spinner />
+  const current = typeof selected === 'number' ? items.find(a => a.id === selected) : undefined
+
   return (
-    <div className="stack" style={{ gap: 18 }}>
-      {teacher && <NewAssignment courseId={courseId} comps={comps} onCreated={load} />}
-      {items.length === 0 ? <Empty>No hay tareas todavía.</Empty> : items.map(a => (
-        <div key={a.id} className="card stack">
-          <div className="row between">
-            <h2>{a.title}</h2>
-            <div className="row">
-              {a.competencyTitle && <span className="badge">{a.competencyTitle}</span>}
-              <span className={`badge ${isOverdue(a.dueDate) && !a.submission ? 'danger' : ''}`}>Entrega: {fmtDate(a.dueDate)}</span>
-              <span className="badge">{a.maxPoints} pts</span>
-            </div>
-          </div>
-          {a.description && <p className="muted">{a.description}</p>}
-          <AttachmentList items={a.attachments} />
-          {teacher ? <SubmissionsPanel assignment={a} /> : <StudentPanel courseId={courseId} assignment={a} onChange={load} />}
+    <div className="md">
+      <nav className="md-list" aria-label="Tareas del curso">
+        <div className="md-list-head">
+          <span className="eyebrow" style={{ margin: 0 }}>{items.length} {items.length === 1 ? 'tarea' : 'tareas'}</span>
+          {teacher && <button className="small primary" onClick={() => setSelected('new')}>Nueva tarea</button>}
         </div>
-      ))}
+        {items.length === 0 && <p className="muted" style={{ padding: 16 }}>No hay tareas todavía.</p>}
+        {items.map(a => {
+          const st = statusOf(a)
+          return (
+            <button key={a.id} className="md-item" aria-current={selected === a.id ? 'true' : undefined} onClick={() => setSelected(a.id)}>
+              <span className="grow" style={{ minWidth: 0 }}>
+                <span className="t">{a.title}</span>
+                <small>{a.competencyTitle ? `${a.competencyTitle} · ` : ''}Entrega {fmtDate(a.dueDate)}</small>
+              </span>
+              {!teacher && <span className={`badge ${st.cls}`}>{st.label}</span>}
+              {teacher && isOverdue(a.dueDate) && <span className="badge">Cerrada</span>}
+            </button>
+          )
+        })}
+      </nav>
+
+      <section className="md-detail" aria-label="Detalle de la tarea">
+        {selected === 'new' ? (
+          <NewAssignment courseId={courseId} comps={comps} onCreated={() => { setSelected(null); load() }} />
+        ) : current ? (
+          <>
+            <div>
+              <p className="eyebrow">Tarea</p>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 24, fontWeight: 700 }}>{current.title}</h2>
+            </div>
+            <dl className="meta-row">
+              <div><dt>Entrega</dt><dd>{fmtDate(current.dueDate)}</dd></div>
+              <div><dt>Puntos</dt><dd className="mono">{current.maxPoints}</dd></div>
+              {current.competencyTitle && <div><dt>Competencia</dt><dd>{current.competencyTitle}</dd></div>}
+              {!teacher && <div><dt>Estado</dt><dd><span className={`badge ${statusOf(current).cls}`}>{statusOf(current).label}</span></dd></div>}
+            </dl>
+            {current.description && <p className="post-body">{current.description}</p>}
+            <AttachmentList items={current.attachments} />
+            <hr className="rule" />
+            {teacher ? <SubmissionsPanel assignment={current} /> : <StudentPanel key={current.id} courseId={courseId} assignment={current} onChange={load} />}
+          </>
+        ) : (
+          <Empty>{teacher ? 'Crea la primera tarea del curso.' : 'No hay tareas para mostrar.'}</Empty>
+        )}
+      </section>
     </div>
   )
 }
@@ -55,7 +100,7 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
     if (ok) { setTitle(''); setDescription(''); setDue(''); setFiles([]); onCreated() }
   }
   return (
-    <form className="card stack" onSubmit={submit}>
+    <form className="stack" onSubmit={submit}>
       <div className="row" style={{ alignItems: 'end' }}>
         <label style={{ flex: 2, minWidth: 180 }}>Nueva tarea<input value={title} onChange={e => setTitle(e.target.value)} required maxLength={150} /></label>
         <label style={{ minWidth: 190 }}>Fecha límite<input type="datetime-local" value={due} onChange={e => setDue(e.target.value)} required /></label>
@@ -101,7 +146,7 @@ function StudentPanel({ courseId, assignment: a, onChange }: { courseId: number;
 }
 
 function SubmissionsPanel({ assignment: a }: { assignment: Assignment }) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(true)
   const [subs, setSubs] = useState<Submission[] | null>(null)
   const load = useCallback(() => { api.submissions(a.id).then(setSubs) }, [a.id])
   useEffect(() => { if (open) load() }, [open, load])

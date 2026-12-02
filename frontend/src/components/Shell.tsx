@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { Archive, CalendarDays, CircleCheck, House, LogOut, Menu, MessageSquare, Moon, Plus, Search, Settings as SettingsIcon, Sun, WifiOff } from 'lucide-react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { useSessionConnection } from '../lib/chat'
 import { useTheme } from '../lib/theme'
 import CommandPalette from './CommandPalette'
 import ErrorBoundary from './ErrorBoundary'
@@ -38,6 +39,7 @@ export default function Shell() {
   const teacher = user?.role === 'TEACHER'
   const openHelp = useCallback(() => setHelp(true), [])
   useShortcuts(openHelp)
+  useSessionConnection(user?.id, () => { api.dmUnread().then(r => setDmUnread(r.count)).catch(() => {}) })
 
   useEffect(() => {
     const on = () => setOnline(true), off = () => setOnline(false)
@@ -65,7 +67,7 @@ export default function Shell() {
       <a href="#contenido" className="skip">Saltar al contenido</a>
       <header className="topbar">
         <button className="tb menu-btn" onClick={() => setDrawer(d => !d)} aria-label="Menú de navegación" aria-expanded={drawer}><Menu size={20} /></button>
-        <Link to="/" className="brand"><Mark /><span className="name">KlassRoom</span><span className="sr-only"> — ir al inicio</span></Link>
+        <Link to="/" className="site-brand"><Mark /><span className="name">KlassRoom</span><span className="sr-only"> — ir al inicio</span></Link>
         <button className="tb-search" onClick={openPalette}>
           <Search size={15} aria-hidden="true" /><span className="label">Buscar cursos, tareas y personas</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
@@ -116,6 +118,13 @@ export default function Shell() {
           <NavItem to="/archived" icon={<Archive size={17} />}>Archivo</NavItem>
           <NavItem to="/settings" icon={<SettingsIcon size={17} />}>Ajustes</NavItem>
         </ul>
+        {user && (
+          <div className="side-user">
+            <Avatar name={user.name} />
+            <div className="who"><strong>{user.name}</strong><span>{teacher ? 'Profesor' : 'Alumno'}</span></div>
+            <button className="ghost icon small" onClick={logout} aria-label="Cerrar sesión" title="Cerrar sesión"><LogOut size={15} aria-hidden="true" /></button>
+          </div>
+        )}
       </nav>
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
 

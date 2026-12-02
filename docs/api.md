@@ -52,8 +52,11 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | GET | `/api/dm/conversations` · `/api/dm/unread` | cualquiera | Conversaciones y no leídos |
 | GET/POST | `/api/dm/{userId}` | profesor ↔ alumno con curso en común | Hilo (marca leído) / enviar |
 | GET | `/api/search?q=` | cualquiera | Cursos, publicaciones, tareas y personas de mis cursos (mín. 2 caracteres) |
-| GET | `/api/courses/{id}/meeting` | miembro | Enlace de la sala Jitsi (secreto por curso) |
-| POST | `/api/courses/{id}/meeting/announce` | profesor del curso | Avisa a los alumnos |
+| GET | `/api/courses/{id}/meeting` | miembro | `{url, provider: "Google Meet", createUrl}` (url nula si no hay enlace) |
+| PUT | `/api/courses/{id}/meeting` | profesor del curso | Guarda el enlace de Meet `{url}`; solo `https://meet.google.com/abc-defg-hij` o `/lookup/…`; se normaliza |
+| DELETE | `/api/courses/{id}/meeting` | profesor del curso | Quita el enlace |
+| GET | `/api/overview` | cualquiera | Resumen por curso: medias, asistencia, riesgo, por calificar / pendientes, próxima entrega |
+| POST | `/api/courses/{id}/meeting/announce` | profesor del curso | Avisa a los alumnos (409 si no hay enlace guardado) |
 | POST | `/api/courses/{id}/students/import` | profesor del curso | Añade alumnos que ya tienen cuenta `{emails}` |
 | PUT | `/api/me` · `/api/me/password` | cualquiera | Cambia nombre / contraseña |
 

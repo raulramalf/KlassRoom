@@ -150,15 +150,27 @@ class ParityFeaturesTest {
         call(get("/api/search").param("q", "%%"), student, null).andExpect(status().isOk());              // comodines escapados
         call(get("/api/search?q=a"), student, null).andExpect(status().isBadRequest());
 
-        // ================= REUNIÓN =================
-        String meeting = json(get("/api/courses/" + cid + "/meeting"), student, null);
-        String url = JsonPath.read(meeting, "$.url");
-        assertThat(url).startsWith("https://meet.jit.si/klassroom-").hasSizeGreaterThan(40);
-        assertThat(JsonPath.<String>read(json(get("/api/courses/" + cid + "/meeting"), teacher, null), "$.url")).isEqualTo(url); // estable
+        // ================= REUNIÓN (Google Meet) =================
+        call(get("/api/courses/" + cid + "/meeting"), student, null)
+            .andExpect(jsonPath("$.url").doesNotExist()).andExpect(jsonPath("$.provider").value("Google Meet"))
+            .andExpect(jsonPath("$.createUrl").value("https://meet.google.com/new"));
         call(get("/api/courses/" + cid + "/meeting"), outsider, null).andExpect(status().isNotFound());
+        call(post("/api/courses/" + cid + "/meeting/announce"), teacher, null).andExpect(status().isConflict()); // sin enlace guardado
+        call(put("/api/courses/" + cid + "/meeting"), student, "{\"url\":\"https://meet.google.com/abc-defg-hij\"}").andExpect(status().isForbidden());
+        for (String bad : new String[]{"https://evil.com/abc-defg-hij", "https://meet.google.com.evil.com/abc-defg-hij",
+                "http://meet.google.com/abc-defg-hij", "https://usuario@meet.google.com/abc-defg-hij",
+                "https://meet.google.com/abc-defg-hij/extra", "https://meet.google.com/ABC-DEFG-HIJ", "javascript:alert(1)", "meet.google.com/abc-defg-hij"}) {
+            call(put("/api/courses/" + cid + "/meeting"), teacher, "{\"url\":\"" + bad + "\"}").andExpect(status().isBadRequest());
+        }
+        call(put("/api/courses/" + cid + "/meeting"), teacher, "{\"url\":\"  https://meet.google.com/abc-defg-hij?authuser=1#x \"}")
+            .andExpect(status().isOk()).andExpect(jsonPath("$.url").value("https://meet.google.com/abc-defg-hij")); // normalizado
+        call(put("/api/courses/" + cid + "/meeting"), teacher, "{\"url\":\"https://meet.google.com/lookup/abc123XYZ\"}").andExpect(status().isOk());
+        call(put("/api/courses/" + cid + "/meeting"), teacher, "{\"url\":\"https://meet.google.com/abc-defg-hij\"}").andExpect(status().isOk());
+        call(get("/api/courses/" + cid + "/meeting"), student, null).andExpect(jsonPath("$.url").value("https://meet.google.com/abc-defg-hij"));
         call(post("/api/courses/" + cid + "/meeting/announce"), student, null).andExpect(status().isForbidden());
         call(post("/api/courses/" + cid + "/meeting/announce"), teacher, null).andExpect(status().isNoContent());
         call(get("/api/notifications"), student, null).andExpect(jsonPath("$.items[?(@.title=='Reunión en curso: Biología')]").exists());
+        call(delete("/api/courses/" + cid + "/meeting"), teacher, null).andExpect(jsonPath("$.url").doesNotExist());
 
         // ================= CUENTA =================
         call(put("/api/me"), student, "{\"name\":\"Alumna Renombrada\"}").andExpect(jsonPath("$.user.name").value("Alumna Renombrada")).andExpect(jsonPath("$.token").exists());

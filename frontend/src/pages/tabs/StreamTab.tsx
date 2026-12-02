@@ -69,7 +69,7 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
   }
 
   return (
-    <article className="card post">
+    <article className={`card post${p.type === 'MATERIAL' ? ' material' : ''}`}>
       <div className="post-head">
         <Avatar name={p.authorName} size="lg" />
         <div className="who grow"><strong>{p.authorName}</strong><div className="faint" style={{ fontSize: 12 }}>{timeAgo(p.createdAt)}</div></div>

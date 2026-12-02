@@ -73,9 +73,9 @@ export default function CoursePage() {
       <header className="course-head">
         <div className="ch-top">
           <div style={{ minWidth: 0 }}>
-            <p className="eyebrow">{course.section ?? 'Curso'}</p>
+            <p className="eyebrow">{[course.section ?? 'Curso', course.teacherName].join(' · ')}</p>
             <h1>{course.title}</h1>
-            {course.description && <p className="ph-desc">{course.description}</p>}
+            {course.description && <p className="ph-desc clamp-1" title={course.description}>{course.description}</p>}
           </div>
           <div className="row">
             {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} aria-hidden="true" />Código <strong className="mono">{course.joinCode}</strong></button>}
@@ -91,7 +91,7 @@ export default function CoursePage() {
         </dl>
       </header>
 
-      <nav className="tabs" aria-label="Secciones del curso">
+      <nav className="tabs sticky" aria-label="Secciones del curso">
         {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.icon}{t.label}</NavLink>)}
       </nav>
 

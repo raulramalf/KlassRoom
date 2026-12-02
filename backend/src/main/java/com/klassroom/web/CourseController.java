@@ -33,11 +33,13 @@ public class CourseController {
     private final CourseAccess access;
     private final PathService pathService;
     private final RiskService riskService;
+    private final com.klassroom.service.AnalyticsService analytics;
 
     public CourseController(CourseRepository courses, EnrollmentRepository enrollments,
                             CompetencyRepository competencies, AssignmentRepository assignments,
                             SubmissionRepository submissions, UserRepository users, CourseAccess access,
-                            PathService pathService, RiskService riskService) {
+                            PathService pathService, RiskService riskService,
+                            com.klassroom.service.AnalyticsService analytics) {
         this.courses = courses;
         this.enrollments = enrollments;
         this.competencies = competencies;
@@ -47,6 +49,7 @@ public class CourseController {
         this.access = access;
         this.pathService = pathService;
         this.riskService = riskService;
+        this.analytics = analytics;
     }
 
     // ---------- Cursos ----------
@@ -161,32 +164,9 @@ public class CourseController {
     // ---------- Analítica ----------
 
     @GetMapping("/{id}/analytics/risk")
-    @Transactional(readOnly = true)
     public List<RiskDto> risk(@PathVariable Long id) {
         access.requireTeacher(id, CurrentUser.get());
-        List<Assignment> asg = assignments.findByCourseIdOrderByDueDateAsc(id);
-        List<Competency> comps = competencies.findByCourseIdOrderByPositionAsc(id);
-        Map<Long, List<Submission>> byStudent = submissions.findByAssignmentCourseId(id).stream()
-            .collect(Collectors.groupingBy(s -> s.getStudent().getId()));
-        Instant now = Instant.now();
-
-        return enrollments.findByCourseId(id).stream()
-            .map(e -> {
-                User st = e.getStudent();
-                List<Submission> subs = byStudent.getOrDefault(st.getId(), List.of());
-                // Las tareas bloqueadas para el alumno no cuentan como "sin entregar".
-                Set<Long> locked = pathService.compute(comps, asg, subs).stream()
-                    .filter(step -> step.status() == PathService.StepStatus.LOCKED)
-                    .map(step -> step.competency().getId()).collect(Collectors.toSet());
-                List<Assignment> reachable = asg.stream()
-                    .filter(a -> a.getCompetency() == null || !locked.contains(a.getCompetency().getId()))
-                    .toList();
-                var r = riskService.compute(now, e.getEnrolledAt(), reachable, subs);
-                return new RiskDto(st.getId(), st.getName(), r.score(), r.level(), r.avgGradePercent(),
-                    r.overdueCount(), r.missingCount(), r.daysSinceActivity(), r.factors());
-            })
-            .sorted(Comparator.comparingInt(RiskDto::riskScore).reversed())
-            .toList();
+        return analytics.risk(id);
     }
 
     // ---------- helpers ----------
