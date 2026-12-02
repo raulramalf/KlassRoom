@@ -1,0 +1,34 @@
+# Blueprint de Render: backend (Docker) + PostgreSQL.
+# Revisa los planes vigentes de Render antes de usarlo (el plan gratuito duerme el servicio
+# tras un rato sin tráfico y la BD gratuita puede caducar).
+databases:
+  - name: klassroom-db
+    databaseName: klassroom
+    user: klassroom
+    plan: free
+
+services:
+  - type: web
+    name: klassroom-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase: { name: klassroom-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: klassroom-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: klassroom-db, property: database }
+      - key: DB_USER
+        fromDatabase: { name: klassroom-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: klassroom-db, property: password }
+      # Pon aquí la URL de tu frontend en Vercel, p. ej. https://klassroom.vercel.app
+      - key: CORS_ORIGINS
+        sync: false

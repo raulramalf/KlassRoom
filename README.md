@@ -22,7 +22,7 @@ pedagógicas avanzadas, sin la complejidad de configuración de Moodle ni las li
 | **Chat en tiempo real** por curso (STOMP sobre WebSocket, autenticado y autorizado por curso) | ✅ |
 | **Alumnos en riesgo**: indicador explicable (ver más abajo) | ✅ heurística; ML pendiente |
 | Paleta de comandos `Ctrl/Cmd + K` | ✅ |
-| App de escritorio con Tauri | ⚠️ configurada, **no compilada ni probada** todavía (ver [Escritorio](#app-de-escritorio-tauri)) |
+| App de escritorio con Tauri | ⚠️ configurada y con workflow de compilación para Windows, **nunca ejecutado** (ver [Windows](#windows-cómo-bajarla-y-usarla)) |
 
 ### Sobre la analítica de riesgo
 
@@ -57,8 +57,10 @@ klassroom/
 │   ├── src/{components,pages,lib,styles}
 │   └── src-tauri/                 # Contenedor de escritorio (Tauri)
 ├── docs/                          # Pitch, resumen ejecutivo, visión, arquitectura, API
-├── docker-compose.yml             # PostgreSQL para probar el perfil prod
-└── .github/workflows/ci.yml       # Tests del backend + build del frontend
+├── scripts/start-windows.bat      # Arranque con doble clic en Windows
+├── render.yaml                    # Blueprint de Render (backend + PostgreSQL)
+├── docker-compose.yml             # PostgreSQL local para probar el perfil prod
+└── .github/workflows/             # CI (tests + build) y compilación del instalador de Windows
 ```
 
 ## Arranque local
@@ -111,23 +113,63 @@ npm run tauri build     # instalador .msi / .exe
 > (Linux sin WebKitGTK). La UI web sí está probada de extremo a extremo. Para el binario de producción define antes
 > `VITE_API_URL` con la URL absoluta del backend (ver `frontend/.env.example`), porque en la app nativa no hay proxy de Vite.
 
-## Producción
+## Despliegue
 
-```bash
-docker compose up -d                       # PostgreSQL local
-export JWT_SECRET="<mínimo 32 caracteres aleatorios>"
-export DB_PASSWORD=klassroom
-export CORS_ORIGINS="https://tu-dominio.com"
-SPRING_PROFILES_ACTIVE=prod ./backend/mvnw -f backend/pom.xml spring-boot:run
+Vercel solo aloja el frontend (sitio estático). El backend usa WebSocket y Java, así que va en un host de contenedores.
+
+```
+Vercel (frontend)  ──HTTPS/WSS──►  Render (backend, Docker)  ──►  PostgreSQL (Render)
 ```
 
-El perfil `prod` no se ha probado contra PostgreSQL en este entorno. Antes de salir a producción real:
+**1. Backend + base de datos en Render.** En Render: *New → Blueprint* y elige este repositorio. Lee `render.yaml`
+y crea el servicio Docker y PostgreSQL, con `JWT_SECRET` generado automáticamente. Cuando te lo pida, rellena
+`CORS_ORIGINS` con la URL de tu frontend (p. ej. `https://klassroom.vercel.app`, varias separadas por comas).
 
-- Sustituir `ddl-auto: update` por migraciones versionadas (Flyway/Liquibase).
-- Servir el backend tras HTTPS (el token viaja en una cabecera `Authorization`).
-- Revisar el alta de profesores: hoy cualquiera puede registrarse como profesor y solo gestiona sus propios cursos.
-- El token JWT se guarda en `localStorage`; valorar cookies `HttpOnly` si se endurece el modelo de amenazas.
-- El chat usa el broker simple en memoria: para varias instancias, usar un broker externo (RabbitMQ/Redis).
+**2. Frontend en Vercel.** *Add New → Project*, importa el repo y configura:
+- **Root Directory:** `frontend` (Vercel detecta Vite; `vercel.json` ya incluye la regla para recargar rutas).
+- **Environment Variable:** `VITE_API_URL` = URL pública del backend en Render, sin barra final.
+
+**3.** Haz *redeploy* del frontend tras definir `VITE_API_URL`. Regístrate como profesor en la web y crea tu primer curso.
+
+> **No verificado:** el `Dockerfile`, `render.yaml` y `vercel.json` están escritos y el JAR empaquetado arranca,
+> pero no se han ejecutado en Render ni en Vercel. Revisa los planes vigentes de Render: el gratuito duerme el
+> servicio tras un rato sin tráfico (el primer acceso tarda y el chat se reconecta solo).
+> Los datos de demo **no** se cargan en producción.
+
+Antes de usarlo con alumnos reales: migraciones de BD (Flyway/Liquibase) en lugar de `ddl-auto: update`,
+revisar el alta de profesores (hoy cualquiera puede registrarse como tal), valorar cookies `HttpOnly` en vez de
+`localStorage` para el token, y un broker externo (RabbitMQ/Redis) si hay varias instancias del backend.
+
+## Windows: cómo bajarla y usarla
+
+### Opción A: probar la app ya (recomendada)
+
+1. Instala **Git**, **JDK 21** ([Temurin](https://adoptium.net)) y **Node.js 20+** ([nodejs.org](https://nodejs.org)).
+2. Descarga el proyecto, con Git o con *Code → Download ZIP* en GitHub y descomprimiéndolo:
+   ```bash
+   git clone https://github.com/raulramalf/KlassRoom.git
+   cd KlassRoom
+   ```
+3. Doble clic en **`scripts\start-windows.bat`**. Arranca backend y frontend (la primera vez tarda un par de
+   minutos) y abre `http://localhost:5173`.
+4. Entra con `profe@klassroom.dev` o `ana@klassroom.dev` (contraseña `klassroom123`).
+
+Para detenerlo, cierra las dos ventanas negras. Sin script, usa los comandos de [Arranque local](#arranque-local).
+
+### Opción B: instalador de escritorio (.msi / .exe)
+
+No necesitas instalar Rust: GitHub lo compila por ti en un runner de Windows.
+
+1. En GitHub: pestaña **Actions → Desktop (Windows) → Run workflow**.
+2. Al terminar (varios minutos), entra en la ejecución y descarga **klassroom-windows** en *Artifacts*.
+3. Descomprime e instala el `.msi` o el `.exe`.
+
+La app de escritorio se conecta a `http://localhost:8080` salvo que definas la variable de repositorio
+`VITE_API_URL` (*Settings → Secrets and variables → Actions → Variables*) con la URL de tu backend en Render.
+Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
+
+> **No verificado:** este workflow nunca se ha ejecutado. Es la primera compilación de Tauri del proyecto, así que
+> es posible que falle y haya que ajustar algo. Si pasa, mira el log en Actions.
 
 ## Diseño
 

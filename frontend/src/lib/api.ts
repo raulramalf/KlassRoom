@@ -30,7 +30,9 @@ export interface ChatMessage {
   id: number; courseId: number; senderId: number; senderName: string; content: string; createdAt: string
 }
 
-export const API_BASE: string = import.meta.env.VITE_API_URL ?? ''
+const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
+// Navegador en dev: vacío (proxy de Vite). Vercel: URL del backend. App de escritorio sin URL: backend local.
+export const API_BASE: string = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') || (isTauri ? 'http://localhost:8080' : '')
 const TOKEN_KEY = 'klassroom.token'
 
 export const tokenStore = {

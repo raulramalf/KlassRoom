@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/klassroom}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:klassroom}}
     username: ${DB_USER:klassroom}
     password: ${DB_PASSWORD}
   jpa:
