@@ -195,7 +195,9 @@ Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
 
 ## Diseño
 
-Estética "Command Center": modo oscuro, bordes finos, glassmorphism y botones con sombra táctil tipo tecla.
+Interfaz plana y densa al estilo Teams/Slack: barra superior con buscador, barra de apps a la izquierda
+(Inicio, Calendario, Pendientes, Archivo), panel de cursos con iconos de equipo, pestañas con iconos dentro de cada
+curso y chat con mensajes agrupados. Iconos vectoriales de [Lucide](https://lucide.dev), tema claro y oscuro.
 Tipografía **Inter** (empaquetada, funciona offline).
 
 | Token | Hex |

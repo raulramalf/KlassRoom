@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { CircleCheck, ChevronRight, Plus } from 'lucide-react'
 import { api, type Course, type TodoItem } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fmtDateTime } from '../lib/format'
@@ -16,6 +17,15 @@ export default function Dashboard() {
   const [creating, setCreating] = useState(false)
   const [joining, setJoining] = useState(false)
   const nav = useNavigate()
+  const [params, setParams] = useSearchParams()
+
+  // El botón + del panel lateral navega a /?nuevo=1 para abrir el modal correspondiente.
+  useEffect(() => {
+    if (params.get('nuevo')) {
+      if (user?.role === 'TEACHER') setCreating(true); else setJoining(true)
+      setParams({}, { replace: true })
+    }
+  }, [params, setParams, user?.role])
 
   const load = useCallback(() => {
     api.courses().then(setCourses)
@@ -28,8 +38,8 @@ export default function Dashboard() {
       <div className="page-head">
         <div><h1>Hola, {user?.name.split(' ')[0]}</h1><p>{teacher ? 'Resumen de tus cursos.' : 'Tus cursos y lo que tienes pendiente.'}</p></div>
         {teacher
-          ? <button className="primary" onClick={() => setCreating(true)}>＋ Crear curso</button>
-          : <button className="primary" onClick={() => setJoining(true)}>＋ Unirse a un curso</button>}
+          ? <button className="primary" onClick={() => setCreating(true)}><Plus size={16} />Crear curso</button>
+          : <button className="primary" onClick={() => setJoining(true)}><Plus size={16} />Unirse a un curso</button>}
       </div>
 
       <div className="split">
@@ -42,7 +52,7 @@ export default function Dashboard() {
         <aside className="stack">
           <h3>{teacher ? 'Por calificar' : 'Para hacer'}</h3>
           <div className="card flush">
-            {todo.length === 0 && <p className="muted" style={{ padding: 18 }}>{teacher ? 'Todo calificado 🎉' : 'No tienes tareas pendientes 🎉'}</p>}
+            {todo.length === 0 && <p className="muted row" style={{ padding: 16 }}><CircleCheck size={16} style={{ color: 'var(--ok)' }} />{teacher ? 'Todo calificado' : 'Sin tareas pendientes'}</p>}
             {todo.slice(0, 6).map(t => (
               <Link key={`${t.kind}${t.assignmentId}`} to={`/courses/${t.courseId}/assignments`} className="todo-item">
                 <span className="cdot" style={{ background: t.courseColor }} />
@@ -52,7 +62,7 @@ export default function Dashboard() {
                 </div>
               </Link>
             ))}
-            {todo.length > 6 && <Link to="/todo" className="todo-item muted">Ver las {todo.length} →</Link>}
+            {todo.length > 6 && <Link to="/todo" className="todo-item muted">Ver las {todo.length}<ChevronRight size={14} /></Link>}
           </div>
         </aside>
       </div>

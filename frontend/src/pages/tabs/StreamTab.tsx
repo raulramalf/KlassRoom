@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ExternalLink, Link2, Megaphone, Paperclip, Trash2, X } from 'lucide-react'
 import { api, type Post, type PostType } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { safeHref, timeAgo } from '../../lib/format'
@@ -37,8 +38,8 @@ function Composer({ courseId, onPublished }: { courseId: number; onPublished: ()
   return (
     <form className="card stack" onSubmit={submit}>
       <div className="segmented" style={{ width: 'fit-content' }}>
-        <button type="button" className={type === 'ANNOUNCEMENT' ? 'on' : ''} onClick={() => setType('ANNOUNCEMENT')}>📢 Anuncio</button>
-        <button type="button" className={type === 'MATERIAL' ? 'on' : ''} onClick={() => setType('MATERIAL')}>📎 Material</button>
+        <button type="button" className={type === 'ANNOUNCEMENT' ? 'on' : ''} onClick={() => setType('ANNOUNCEMENT')}><Megaphone size={14} />Anuncio</button>
+        <button type="button" className={type === 'MATERIAL' ? 'on' : ''} onClick={() => setType('MATERIAL')}><Paperclip size={14} />Material</button>
       </div>
       {type === 'MATERIAL' && <label>Título<input value={title} onChange={e => setTitle(e.target.value)} maxLength={150} placeholder="Apuntes del tema 3" /></label>}
       <label>{type === 'MATERIAL' ? 'Descripción' : 'Comparte algo con tu clase'}<textarea value={content} onChange={e => setContent(e.target.value)} required maxLength={4000} /></label>
@@ -70,18 +71,18 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
         <Avatar name={p.authorName} size="lg" />
         <div className="who grow"><strong>{p.authorName}</strong><div className="faint" style={{ fontSize: 12 }}>{timeAgo(p.createdAt)}</div></div>
         <span className={`badge ${p.type === 'MATERIAL' ? 'brand' : ''}`}>{p.type === 'MATERIAL' ? 'Material' : 'Anuncio'}</span>
-        {teacher && <button className="ghost small danger" onClick={del} aria-label="Eliminar publicación">🗑</button>}
+        {teacher && <button className="ghost icon small danger" onClick={del} aria-label="Eliminar publicación"><Trash2 size={15} /></button>}
       </div>
       {p.title && <h2 style={{ fontSize: 17 }}>{p.title}</h2>}
       <p className="post-body">{p.content}</p>
-      {href && <a className="material-link" href={href} target="_blank" rel="noopener noreferrer">🔗 <span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.linkUrl}</span><span className="faint">↗</span></a>}
+      {href && <a className="material-link" href={href} target="_blank" rel="noopener noreferrer"><Link2 size={16} /><span className="grow" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.linkUrl}</span><ExternalLink size={14} /></a>}
 
       <div className="comments">
         {p.comments.map(c => (
           <div key={c.id} className="comment">
             <Avatar name={c.authorName} size="sm" />
             <div className="bubble"><strong style={{ fontWeight: 500 }}>{c.authorName}</strong><small>{timeAgo(c.createdAt)}</small><div className="post-body">{c.content}</div></div>
-            {(teacher || c.authorId === user?.id) && <button className="ghost small" aria-label="Eliminar comentario" onClick={async () => { await api.deleteComment(c.id); onChange() }}>✕</button>}
+            {(teacher || c.authorId === user?.id) && <button className="ghost icon small" aria-label="Eliminar comentario" onClick={async () => { await api.deleteComment(c.id); onChange() }}><X size={14} /></button>}
           </div>
         ))}
         <form className="row nowrap" onSubmit={send}>

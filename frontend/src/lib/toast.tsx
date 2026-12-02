@@ -1,3 +1,4 @@
+import { CircleAlert, CircleCheck } from 'lucide-react'
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
 
 interface Toast { id: number; message: string; kind: 'ok' | 'error' }
@@ -15,7 +16,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider value={push}>
       {children}
       <div className="toasts" role="status" aria-live="polite">
-        {toasts.map(t => <div key={t.id} className={`toast ${t.kind}`}>{t.message}</div>)}
+        {toasts.map(t => <div key={t.id} className={`toast ${t.kind}`}>{t.kind === 'ok' ? <CircleCheck size={16} /> : <CircleAlert size={16} />}{t.message}</div>)}
       </div>
     </Ctx.Provider>
   )

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Lock } from 'lucide-react'
 import { api, type Assignment, type PathStep, type Submission } from '../../lib/api'
 import { fmtDate, isOverdue } from '../../lib/format'
 import { Empty, ErrorText, Spinner, useAction } from '../../components/ui'
@@ -74,7 +75,7 @@ function StudentPanel({ assignment: a, onChange }: { assignment: Assignment; onC
   const [content, setContent] = useState(s?.content ?? '')
   const { busy, error, run } = useAction()
 
-  if (a.locked) return <p className="muted">🔒 Bloqueada: domina primero la competencia anterior.</p>
+  if (a.locked) return <p className="muted row"><Lock size={15} />Bloqueada: domina primero la competencia anterior.</p>
   if (s?.grade != null) {
     return (
       <div className="stack" style={{ gap: 6 }}>

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Bell } from 'lucide-react'
 import { api, type Notifications } from '../lib/api'
 import { timeAgo } from '../lib/format'
 import { useDismiss } from './ui'
@@ -27,8 +28,8 @@ export default function NotificationBell() {
 
   return (
     <div className="menu-wrap" ref={ref}>
-      <button className="ghost icon" onClick={() => { setOpen(o => !o); if (!open) load() }} aria-label={`Notificaciones${data.unread ? `, ${data.unread} sin leer` : ''}`} aria-expanded={open} style={{ position: 'relative' }}>
-        🔔{data.unread > 0 && <span className="bell-badge">{data.unread > 9 ? '9+' : data.unread}</span>}
+      <button className="tb" onClick={() => { setOpen(o => !o); if (!open) load() }} aria-label={`Notificaciones${data.unread ? `, ${data.unread} sin leer` : ''}`} aria-expanded={open}>
+        <Bell size={18} />{data.unread > 0 && <span className="bell-badge">{data.unread > 9 ? '9+' : data.unread}</span>}
       </button>
       {open && (
         <div className="dropdown" role="dialog" aria-label="Notificaciones">

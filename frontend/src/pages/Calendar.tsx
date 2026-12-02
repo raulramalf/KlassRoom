@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { CalendarClock, ChevronLeft, ChevronRight, ClipboardList, FileText, X } from 'lucide-react'
 import { api, type CalendarItem, type Course, type EventKind } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { fmtTime, localKey } from '../lib/format'
@@ -47,9 +48,9 @@ export default function CalendarPage() {
       <div className="page-head">
         <div><h1 className="cap">{month.format(cursor)}</h1><p>Entregas y eventos de todos tus cursos.</p></div>
         <div className="row">
-          <button onClick={() => shift(-1)} aria-label="Mes anterior">‹</button>
+          <button className="icon" onClick={() => shift(-1)} aria-label="Mes anterior"><ChevronLeft size={16} /></button>
           <button onClick={() => { const d = new Date(); setCursor(new Date(d.getFullYear(), d.getMonth(), 1)); setSelected(todayKey) }}>Hoy</button>
-          <button onClick={() => shift(1)} aria-label="Mes siguiente">›</button>
+          <button className="icon" onClick={() => shift(1)} aria-label="Mes siguiente"><ChevronRight size={16} /></button>
         </div>
       </div>
 
@@ -63,7 +64,7 @@ export default function CalendarPage() {
             return (
               <button key={k} className={cls} onClick={() => setSelected(k)} aria-label={`${longDay.format(d)}, ${list.length} elementos`}>
                 <span className="num">{d.getDate()}</span>
-                {list.slice(0, 3).map(it => <span key={it.id} className="chip" style={{ ['--c' as string]: it.courseColor }}>{it.source === 'EVENT' ? '' : '📝 '}{it.title}</span>)}
+                {list.slice(0, 3).map(it => <span key={it.id} className="chip" style={{ ['--c' as string]: it.courseColor }}>{it.source === 'ASSIGNMENT' && <FileText size={11} />}<span>{it.title}</span></span>)}
                 {list.length > 3 && <span className="faint" style={{ fontSize: 11 }}>+{list.length - 3} más</span>}
                 {list.length > 0 && <span className="dots">{list.slice(0, 4).map(it => <i key={it.id} className="cdot" style={{ background: it.courseColor, margin: 0, width: 7, height: 7 }} />)}</span>}
               </button>
@@ -78,12 +79,13 @@ export default function CalendarPage() {
             {dayItems.map(it => (
               <div key={it.id} className="agenda-item" style={{ ['--c' as string]: it.courseColor }}>
                 <span className="bar-v" />
+                <span className="faint" style={{ marginTop: 2 }}>{it.source === 'ASSIGNMENT' ? <ClipboardList size={16} /> : <CalendarClock size={16} />}</span>
                 <div className="grow" style={{ minWidth: 0 }}>
-                  <Link to={`/courses/${it.courseId}/${it.source === 'ASSIGNMENT' ? 'assignments' : 'stream'}`}><strong>{it.source === 'ASSIGNMENT' ? '📝 ' : ''}{it.title}</strong></Link>
+                  <Link to={`/courses/${it.courseId}/${it.source === 'ASSIGNMENT' ? 'assignments' : 'stream'}`}><strong>{it.title}</strong></Link>
                   <div className="faint" style={{ fontSize: 12 }}>{it.courseTitle} · {it.source === 'ASSIGNMENT' ? `Entrega ${fmtTime(it.at)}` : `${it.eventKind ? KIND_LABEL[it.eventKind] : ''} ${fmtTime(it.at)}`}</div>
                   {it.detail && <div className="muted" style={{ fontSize: 12 }}>{it.detail}</div>}
                 </div>
-                {teacher && it.source === 'EVENT' && <button className="ghost small danger" onClick={async () => { await api.deleteEvent(it.refId); toast('Evento eliminado'); load() }} aria-label="Eliminar evento">✕</button>}
+                {teacher && it.source === 'EVENT' && <button className="ghost icon small danger" onClick={async () => { await api.deleteEvent(it.refId); toast('Evento eliminado'); load() }} aria-label="Eliminar evento"><X size={14} /></button>}
               </div>
             ))}
           </div>

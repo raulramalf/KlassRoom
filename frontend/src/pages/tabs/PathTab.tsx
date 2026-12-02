@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Check, Lock } from 'lucide-react'
 import { api, type PathStep } from '../../lib/api'
 import { Empty, ErrorText, Spinner, StepBadge, useAction } from '../../components/ui'
 
@@ -34,7 +35,7 @@ export default function PathTab({ courseId, teacher }: { courseId: number; teach
         <ol className="path" style={{ listStyle: 'none', margin: 0 }}>
           {steps.map((s, i) => (
             <li key={s.id} className={`step ${teacher ? 'UNLOCKED' : s.status}`}>
-              <span className="step-dot">{s.status === 'MASTERED' && !teacher ? '✓' : s.status === 'LOCKED' && !teacher ? '🔒' : i + 1}</span>
+              <span className="step-dot">{s.status === 'MASTERED' && !teacher ? <Check size={15} /> : s.status === 'LOCKED' && !teacher ? <Lock size={13} /> : i + 1}</span>
               <div className="card stack" style={{ gap: 8 }}>
                 <div className="row between"><h2>{s.title}</h2>{!teacher && <StepBadge status={s.status} />}</div>
                 {s.description && <p className="muted">{s.description}</p>}

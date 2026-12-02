@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { X } from 'lucide-react'
 import type { RiskLevel, StepStatus } from '../lib/api'
 
 export const Spinner = () => <div className="center" role="status" aria-label="Cargando"><div className="spinner" /></div>
@@ -10,6 +11,12 @@ export const Logo = () => (
     <path d="M20 12v40M20 33l24-21M27 30l18 22" stroke="#E7D7C1" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" fill="none" />
   </svg>
 )
+
+/** Icono cuadrado del curso con sus iniciales (como los equipos de Teams). */
+export function CourseAvatar({ title, color, size = 'md' }: { title: string; color: string; size?: 'md' | 'lg' }) {
+  const initials = title.split(/\s+/).filter(w => w.length > 1 || /\d/.test(w)).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || title.slice(0, 2).toUpperCase()
+  return <span className={`course-av${size === 'lg' ? ' lg' : ''}`} style={{ background: color }} aria-hidden="true">{initials}</span>
+}
 
 const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#B07A3A', '#5B7F6B', '#4A6D8C', '#7A5C8E', '#6B5B53']
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
@@ -28,7 +35,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   return (
     <div className="overlay" onMouseDown={onClose}>
       <div className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
-        <div className="row between"><h2 style={{ fontSize: 17 }}>{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Cerrar">✕</button></div>
+        <div className="row between"><h2 style={{ fontSize: 17 }}>{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
         {children}
       </div>
     </div>

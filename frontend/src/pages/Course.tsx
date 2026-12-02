@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
+import { Archive, ClipboardList, Copy, GraduationCap, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users } from 'lucide-react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
@@ -34,14 +35,14 @@ export default function CoursePage() {
   if (!course) return <Spinner />
 
   const tabs = [
-    { key: 'stream', label: 'Tablón' },
-    { key: 'assignments', label: 'Trabajo de clase' },
-    { key: 'people', label: 'Personas' },
-    { key: 'grades', label: 'Calificaciones' },
-    { key: 'attendance', label: 'Asistencia' },
-    { key: 'chat', label: 'Chat' },
-    { key: 'path', label: 'Ruta de aprendizaje' },
-    ...(teacher ? [{ key: 'analytics', label: 'Alumnos en riesgo' }] : []),
+    { key: 'stream', label: 'Tablón', icon: <Newspaper size={16} /> },
+    { key: 'assignments', label: 'Trabajo de clase', icon: <ClipboardList size={16} /> },
+    { key: 'people', label: 'Personas', icon: <Users size={16} /> },
+    { key: 'grades', label: 'Calificaciones', icon: <GraduationCap size={16} /> },
+    { key: 'attendance', label: 'Asistencia', icon: <UserCheck size={16} /> },
+    { key: 'chat', label: 'Chat', icon: <MessageSquare size={16} /> },
+    { key: 'path', label: 'Ruta de aprendizaje', icon: <Route size={16} /> },
+    ...(teacher ? [{ key: 'analytics', label: 'Alumnos en riesgo', icon: <TriangleAlert size={16} /> }] : []),
   ]
 
   const leave = async () => {
@@ -69,17 +70,17 @@ export default function CoursePage() {
             <p>{[course.section, `Profesor: ${course.teacherName}`].filter(Boolean).join(' · ')}</p>
           </div>
           <div className="row">
-            {course.joinCode && <button onClick={copyCode} title="Copiar código">Código: <strong className="mono">{course.joinCode}</strong> 📋</button>}
-            {teacher && <button onClick={() => setEditing(true)}>⚙ Ajustes</button>}
-            {teacher && <button onClick={archive}>Archivar</button>}
-            {!teacher && <button onClick={leave}>Abandonar</button>}
+            {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} />Código <strong className="mono">{course.joinCode}</strong></button>}
+            {teacher && <button onClick={() => setEditing(true)}><Settings size={14} />Ajustes</button>}
+            {teacher && <button onClick={archive}><Archive size={14} />Archivar</button>}
+            {!teacher && <button onClick={leave}><LogOut size={14} />Abandonar</button>}
           </div>
         </div>
         {course.description && <p style={{ marginTop: 10, maxWidth: 720 }}>{course.description}</p>}
       </div>
 
       <nav className="tabs" aria-label="Secciones del curso">
-        {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.label}</NavLink>)}
+        {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.icon}{t.label}</NavLink>)}
       </nav>
 
       {tab === 'stream' && <StreamTab courseId={courseId} teacher={teacher} />}
