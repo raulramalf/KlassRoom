@@ -4,7 +4,7 @@ type Theme = 'dark' | 'light'
 const KEY = 'klassroom.theme'
 
 function read(): Theme {
-  try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark' } catch { return 'dark' }
+  try { return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light' } catch { return 'light' }
 }
 
 export function useTheme() {

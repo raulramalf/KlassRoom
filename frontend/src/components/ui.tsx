@@ -18,7 +18,7 @@ export function CourseAvatar({ title, color, size = 'md' }: { title: string; col
   return <span className={`course-av${size === 'lg' ? ' lg' : ''}`} style={{ background: color }} aria-hidden="true">{initials}</span>
 }
 
-const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#B07A3A', '#5B7F6B', '#4A6D8C', '#7A5C8E', '#6B5B53']
+const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#A8754A', '#6B3E2E', '#7A2E3A', '#9A5B2C', '#4A3F3B']
 export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0

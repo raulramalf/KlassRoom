@@ -195,16 +195,22 @@ Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
 
 ## Diseño
 
-Interfaz plana y densa al estilo Teams/Slack: barra superior con buscador, barra de apps a la izquierda
-(Inicio, Calendario, Pendientes, Archivo), panel de cursos con iconos de equipo, pestañas con iconos dentro de cada
-curso y chat con mensajes agrupados. Iconos vectoriales de [Lucide](https://lucide.dev), tema claro y oscuro.
-Tipografía **Inter** (empaquetada, funciona offline).
+Sistema visual inspirado en el de Slack, con la paleta de marca en lugar del morado original: superficies planas
+(color-blocking), botones y campos de 4 px con texto en negrita, tarjetas de 16 px, insignias en píldora, anillo de
+foco punteado de 2 px y sombra solo al pasar el ratón sobre una tarjeta. Tema claro (por defecto) y oscuro.
+Layout: barra superior con buscador, barra de apps (Inicio, Calendario, Pendientes, Archivo) y panel de cursos.
 
-| Token | Hex |
-|---|---|
-| Blood Red | `#8C1C13` |
-| Blushed Brick | `#BF4342` |
-| Sand Dune | `#E7D7C1` |
+| Token | Hex | Uso |
+|---|---|---|
+| Blood Red | `#8C1C13` | Acciones primarias, enlaces, foco, pestaña y curso activos |
+| Blushed Brick | `#BF4342` | Acento en tema oscuro, contadores |
+| Sand Dune | `#E7D7C1` | Base de las superficies (`#F9F3EC`, `#F0E6D6`) y texto destacado sobre la banda oscura |
+| Banda oscura | `#421814` | Barra superior, barra de apps y hero (Blood Red oscurecido) |
+
+Tipografías: **Outfit** para títulos y **Inter** para el texto de interfaz, ambas empaquetadas (funcionan offline).
+El diseño original usa las fuentes propietarias de Salesforce; no están disponibles, por eso se sustituyen.
+Los colores de estado (correcto, aviso, error) no existen en esa especificación y se añadieron los mínimos para
+asistencia y riesgo.
 
 ## Roadmap
 

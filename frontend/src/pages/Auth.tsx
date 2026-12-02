@@ -48,7 +48,7 @@ export default function AuthPage() {
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'} />
           </label>
           <ErrorText error={error} />
-          <button className="primary" disabled={busy}>{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
+          <button className="primary lg" disabled={busy}>{mode === 'login' ? 'Entrar' : 'Crear cuenta'}</button>
           <div className="demo">
             Datos de demo (backend en modo dev):{' '}
             <button type="button" className="ghost small" onClick={() => fillDemo('profe')}>Profesor</button>
