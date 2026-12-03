@@ -512,7 +512,7 @@ hr.rule { border: 0; border-top: 1px solid var(--border); margin: var(--sp-xs) 0
   .app[data-drawer='open'] .rail, .app[data-drawer='open'] .sidenav { transform: none; }
   .scrim { position: fixed; inset: var(--bar-h) 0 0 0; background: var(--overlay); z-index: 44; }
   .resizer { display: none; }
-  .rpanel { position: fixed; inset: var(--bar-h) 6px 6px 6px; z-index: 48; grid-column: auto; width: auto; }
+  .rpanel { position: fixed; inset: var(--bar-h) 6px 6px 6px; z-index: 48; grid-column: auto; width: auto; justify-self: stretch; }
   .tb-search kbd, .conn, .hide-mobile { display: none; }
   .menu-trigger { display: inline-flex; }
   .tb-search span.label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; }

@@ -133,3 +133,4 @@ button:active:not(:disabled), .btn:active { transform: translateY(1px) scale(0.9
 
 .tb[aria-pressed='true'] { background: var(--side-hover); }
 :root[data-motion='reduced'] .auth-hero::before, :root[data-theme='contrast'] .auth-hero::before { display: none; }
+@media (max-width: 820px) { .side-head button.side-collapse { display: none; } }
