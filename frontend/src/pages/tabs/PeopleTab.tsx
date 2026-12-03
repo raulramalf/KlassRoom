@@ -31,7 +31,7 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
     <div className="stack" style={{ gap: 22, maxWidth: 720 }}>
       <section className="stack" style={{ gap: 8 }}>
         <h2 className="section-title">Profesor</h2>
-        <div className="card row"><Avatar name={data.teacher.name} size="lg" />{online.has(data.teacher.id) && <span className="online" title="En línea" />}<div><strong>{data.teacher.name}</strong><div className="muted" style={{ fontSize: 12 }}>{data.teacher.email}</div></div></div>
+        <div className="card row"><Avatar name={data.teacher.name} size="lg" presence={online.has(data.teacher.id) ? 'online' : 'off'} /><div><strong>{data.teacher.name}</strong><div className="muted" style={{ fontSize: 12 }}>{data.teacher.email}</div></div></div>
       </section>
       {teacher && (
         <section className="card stack">
@@ -54,8 +54,8 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
           {data.students.length === 0 && <p className="muted" style={{ padding: 18 }}>Todavía no hay alumnos. Comparte el código del curso.</p>}
           {data.students.map(s => (
             <div key={s.id} className="todo-item" style={{ cursor: 'default' }}>
-              <Avatar name={s.name} />{online.has(s.id) && <span className="online" title="En línea" />}
-              <div className="grow"><div>{s.name}</div>{teacher && <small className="faint">{s.email}</small>}</div>
+              <Avatar name={s.name} presence={online.has(s.id) ? 'online' : 'off'} />
+              <div className="grow"><div>{s.name}{online.has(s.id) && <span className="sr-only">, en línea</span>}</div>{teacher && <small className="faint">{s.email}</small>}</div>
               {teacher && <button className="ghost small danger" onClick={async () => {
                 if (!window.confirm(`¿Quitar a ${s.name} del curso? Sus entregas se conservan.`)) return
                 await api.removeStudent(courseId, s.id); toast('Alumno eliminado del curso'); load()

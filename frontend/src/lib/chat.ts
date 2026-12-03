@@ -85,16 +85,19 @@ export function useCourseChat(courseId: number) {
  * Conexión de tiempo real de toda la sesión: mantiene al usuario "en línea" mientras la app está abierta
  * y avisa al instante de mensajes privados nuevos (sin esperar al sondeo de 30 s).
  */
-export function useSessionConnection(userId: number | undefined, onDirectMessage: () => void) {
+export function useSessionConnection(userId: number | undefined, onDirectMessage: () => void, onStatus?: (connected: boolean) => void) {
   const cb = useRef(onDirectMessage)
   cb.current = onDirectMessage
+  const status = useRef(onStatus)
+  status.current = onStatus
   useEffect(() => {
     if (!userId) return
     const c = new Client({
       brokerURL: wsUrl(),
       connectHeaders: { Authorization: `Bearer ${tokenStore.get() ?? ''}` },
       reconnectDelay: 5000,
-      onConnect: () => { c.subscribe(`/topic/users/${userId}/dm`, () => cb.current()) },
+      onConnect: () => { status.current?.(true); c.subscribe(`/topic/users/${userId}/dm`, () => cb.current()) },
+      onWebSocketClose: () => status.current?.(false),
     })
     c.activate()
     return () => { void c.deactivate() }

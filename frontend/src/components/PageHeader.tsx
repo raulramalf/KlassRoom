@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { Avatar } from './ui'
 
 export interface Crumb { label: string; to?: string }
+export interface Member { name: string; online?: boolean }
 
 /** Migas de pan: ubican al usuario y permiten subir de nivel. La última es la página actual. */
 export function Crumbs({ items }: { items: Crumb[] }) {
@@ -17,21 +19,44 @@ export function Crumbs({ items }: { items: Crumb[] }) {
   )
 }
 
-/** Cabecera estándar de página: regla superior, migas, sobretítulo, título (h1) y acciones. */
-export function PageHeader({ crumbs, eyebrow, title, description, actions }: {
-  crumbs?: Crumb[]; eyebrow?: string; title: string; description?: ReactNode; actions?: ReactNode
-}) {
+interface Props {
+  crumbs?: Crumb[]
+  eyebrow?: ReactNode
+  title: string
+  description?: ReactNode
+  /** Icono o símbolo a la izquierda del título (por ejemplo "#" para canales). */
+  icon?: ReactNode
+  members?: Member[]
+  membersLabel?: string
+  actions?: ReactNode
+}
+
+/** Cabecera de contexto del panel principal: título, descripción corta, miembros y acciones. */
+export function ContextHeader({ crumbs, eyebrow, title, description, icon, members, membersLabel, actions }: Props) {
+  const shown = (members ?? []).slice(0, 5)
+  const online = (members ?? []).filter(m => m.online).length
   return (
-    <header className="page-header">
+    <header className="ctx-head">
       {crumbs && <Crumbs items={crumbs} />}
-      <div className="ph-row">
-        <div>
+      <div className="ctx-row">
+        <div style={{ minWidth: 0 }}>
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-          <h1>{title}</h1>
-          {description && <p className="ph-desc">{description}</p>}
+          <div className="ctx-title">{icon && <span className="hash-big" aria-hidden="true">{icon}</span>}<h1>{title}</h1></div>
+          {description && <p className="ctx-desc">{description}</p>}
+          {shown.length > 0 && (
+            <div className="ctx-members">
+              <span className="stack-avatars" aria-hidden="true">{shown.map(m => <Avatar key={m.name} name={m.name} size="sm" presence={m.online ? 'online' : undefined} />)}</span>
+              <span>{membersLabel ?? `${members!.length} miembros`}{online > 0 ? ` · ${online} en línea` : ''}</span>
+            </div>
+          )}
         </div>
-        {actions && <div className="ph-actions">{actions}</div>}
+        {actions && <div className="ctx-actions">{actions}</div>}
       </div>
     </header>
   )
+}
+
+/** Compatibilidad con las pantallas existentes: misma API, nueva presentación. */
+export function PageHeader(props: Omit<Props, 'icon' | 'members' | 'membersLabel'>) {
+  return <ContextHeader {...props} />
 }

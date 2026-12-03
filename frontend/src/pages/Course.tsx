@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { Archive, ClipboardList, Copy, GraduationCap, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users, Video } from 'lucide-react'
-import { api, type Course } from '../lib/api'
+import { Archive, ClipboardList, Copy, GraduationCap, Info, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users, Video } from 'lucide-react'
+import { api, type Course, type People } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
 import CourseForm from '../components/CourseForm'
-import { Crumbs } from '../components/PageHeader'
+import { ContextHeader } from '../components/PageHeader'
+import { useRightPanel } from '../lib/rightPanel'
+import { lastCourse } from '../lib/shellState'
+import { Avatar } from '../components/ui'
 import { usePageTitle } from '../lib/title'
 import { Empty, Spinner } from '../components/ui'
 import StreamTab from './tabs/StreamTab'
@@ -28,12 +31,24 @@ export default function CoursePage() {
   const [editing, setEditing] = useState(false)
   const nav = useNavigate()
   const toast = useToast()
+  const panel = useRightPanel()
+  const [people, setPeople] = useState<People | null>(null)
+  const [online, setOnline] = useState<Set<number>>(new Set())
   usePageTitle(course?.title)
 
   const load = useCallback(() => {
     api.course(courseId).then(setCourse).catch(() => setMissing(true))
   }, [courseId])
-  useEffect(() => { setCourse(null); setMissing(false); load() }, [load])
+  useEffect(() => { setCourse(null); setMissing(false); load(); lastCourse.set(courseId) }, [load, courseId])
+  // Miembros y presencia para la cabecera de contexto y el panel de información.
+  useEffect(() => {
+    setPeople(null)
+    api.people(courseId).then(setPeople).catch(() => {})
+    const poll = () => api.online(courseId).then(ids => setOnline(new Set(ids))).catch(() => {})
+    poll()
+    const t = setInterval(poll, 30000)
+    return () => clearInterval(t)
+  }, [courseId])
 
   if (missing) return <Empty>Este curso no existe o no tienes acceso.</Empty>
   if (!course) return <Spinner />
@@ -67,29 +82,39 @@ export default function CoursePage() {
   }
 
   const tabLabel = tabs.find(t => t.key === tab)?.label ?? 'Tablón'
+  const members = people ? [{ name: people.teacher.name, online: online.has(people.teacher.id) }, ...people.students.map(s => ({ name: s.name, online: online.has(s.id) }))] : []
+
+  const info = (
+    <>
+      {course.description && <p>{course.description}</p>}
+      <dl className="meta-row" style={{ border: 0, padding: 0 }}>
+        <div><dt>Profesor</dt><dd>{course.teacherName}</dd></div>
+        <div><dt>Alumnos</dt><dd>{course.studentCount}</dd></div>
+        {course.section && <div><dt>Grupo</dt><dd>{course.section}</dd></div>}
+      </dl>
+      {course.joinCode && <div className="stack" style={{ gap: 4 }}><span className="eyebrow">Código para unirse</span><button onClick={copyCode}><Copy size={14} aria-hidden="true" /><span className="mono">{course.joinCode}</span></button></div>}
+      <div className="stack" style={{ gap: 6 }}>
+        <span className="eyebrow">Miembros · {members.filter(m => m.online).length} en línea</span>
+        {members.map(m => <div key={m.name} className="row nowrap"><Avatar name={m.name} size="sm" presence={m.online ? 'online' : 'off'} /><span>{m.name}</span><span className="sr-only">{m.online ? ', en línea' : ''}</span></div>)}
+      </div>
+    </>
+  )
+
   return (
-    <div style={{ ['--course' as string]: course.color }}>
-      <Crumbs items={[{ label: 'Inicio', to: '/' }, { label: 'Cursos', to: '/' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]} />
-      <header className="course-head">
-        <div className="ch-top">
-          <div style={{ minWidth: 0 }}>
-            <p className="eyebrow">{[course.section ?? 'Curso', course.teacherName].join(' · ')}</p>
-            <h1>{course.title}</h1>
-            {course.description && <p className="ph-desc clamp-1" title={course.description}>{course.description}</p>}
-          </div>
-          <div className="row">
-            {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} aria-hidden="true" />Código <strong className="mono">{course.joinCode}</strong></button>}
-            {teacher && <button onClick={() => setEditing(true)}><Settings size={14} aria-hidden="true" />Ajustes</button>}
-            {teacher && <button onClick={archive}><Archive size={14} aria-hidden="true" />Archivar</button>}
-            {!teacher && <button onClick={leave}><LogOut size={14} aria-hidden="true" />Abandonar</button>}
-          </div>
-        </div>
-        <dl className="ch-meta">
-          <div><dt>Profesor</dt><dd>{course.teacherName}</dd></div>
-          <div><dt>Alumnos</dt><dd className="mono">{course.studentCount}</dd></div>
-          {course.section && <div><dt>Grupo</dt><dd>{course.section}</dd></div>}
-        </dl>
-      </header>
+    <div>
+      <ContextHeader
+        crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Cursos', to: '/' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]}
+        icon="#" title={course.title} eyebrow={[course.section ?? 'Curso', course.teacherName].join(' · ')}
+        description={course.description ? <span className="clamp-1" title={course.description}>{course.description}</span> : undefined}
+        members={members} membersLabel={`${course.studentCount + 1} miembros`}
+        actions={<>
+          {course.joinCode && <button onClick={copyCode} title="Copiar código"><Copy size={14} aria-hidden="true" />Código <strong className="mono">{course.joinCode}</strong></button>}
+          {teacher && <button onClick={() => setEditing(true)}><Settings size={14} aria-hidden="true" />Ajustes</button>}
+          {teacher && <button onClick={archive}><Archive size={14} aria-hidden="true" />Archivar</button>}
+          {!teacher && <button onClick={leave}><LogOut size={14} aria-hidden="true" />Abandonar</button>}
+          <button className="tip" data-tip="Información del curso" onClick={() => panel.isOpen ? panel.close() : panel.open('Información del curso', info)} aria-expanded={panel.isOpen} aria-label="Información del curso"><Info size={15} aria-hidden="true" /></button>
+        </>}
+      />
 
       <nav className="tabs sticky" aria-label="Secciones del curso">
         {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.icon}{t.label}</NavLink>)}

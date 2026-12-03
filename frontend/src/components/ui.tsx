@@ -12,18 +12,25 @@ export const ErrorText = ({ error }: { error: string | null }) => error ? <p cla
 /** Monograma tipográfico: una letra en un cuadrado, sin ilustración. */
 export const Mark = () => <span className="mark" aria-hidden="true">K</span>
 
+/** Marca los bloques que muestran datos de ejemplo (aún no conectados a la lógica real). */
+export const ExampleTag = ({ children = 'Datos de ejemplo' }: { children?: ReactNode }) => <span className="badge example">{children}</span>
+
 /** Icono cuadrado del curso con sus iniciales (como los equipos de Teams). */
 export function CourseAvatar({ title, color, size = 'md' }: { title: string; color: string; size?: 'md' | 'lg' }) {
   const initials = title.split(/\s+/).filter(w => w.length > 1 || /\d/.test(w)).slice(0, 2).map(w => w[0]!.toUpperCase()).join('') || title.slice(0, 2).toUpperCase()
   return <span className={`course-av${size === 'lg' ? ' lg' : ''}`} style={{ background: color }} aria-hidden="true">{initials}</span>
 }
 
-const AVATAR_COLORS = ['#8C1C13', '#BF4342', '#8F5A2A', '#6B3E2E', '#7A2E3A', '#9A5B2C', '#4A3F3B']
-export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+const AVATAR_COLORS = ['#0F766E', '#0E7490', '#1D4ED8', '#7C3AED', '#BE185D', '#B45309', '#15803D']
+export function Avatar({ name, size = 'md', presence }: { name: string; size?: 'sm' | 'md' | 'lg'; presence?: 'online' | 'off' }) {
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
-  return <span className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">{initials}</span>
+  return (
+    <span className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">
+      {initials}{presence && <span className={`pres${presence === 'off' ? ' off' : ''}`} />}
+    </span>
+  )
 }
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'

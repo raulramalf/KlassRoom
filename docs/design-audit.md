@@ -1,5 +1,9 @@
 # Auditoría y rediseño de la interfaz
 
+> **Historial.** Las secciones «Objetivo» a «Segunda iteración» describen el diseño institucional anterior (ángulos rectos,
+> IBM Plex, Blood Red). Desde la **tercera iteración** (al final) la interfaz es el workspace verde azulado/coral
+> descrito en [`design-system.md`](design-system.md).
+
 ## Objetivo
 Una interfaz moderna, profesional y seria: ángulos rectos, rejilla visible, jerarquía tipográfica clara y sin
 ilustraciones ni adornos decorativos. Además, mejorar la estructura y la accesibilidad.
@@ -87,3 +91,26 @@ Tras la primera entrega se reforzó la estructura para parecerse más a un softw
 Se repitieron las mediciones sobre esta versión: axe-core **0 incumplimientos** en las 20 combinaciones, reflujo a
 320 px, zoom al 200 %, foco visible, tamaño de objetivos y espaciado de texto, todos correctos. Los límites de arriba
 siguen vigentes.
+
+## Tercera iteración — workspace de aprendizaje
+Se sustituyó el aspecto institucional por el del documento maestro de diseño: barra de espacios, barra lateral
+redimensionable con secciones plegables, cabecera de contexto, panel derecho contextual, barra superior con historial y
+buscador, paleta verde azulado/coral, Inter y Plus Jakarta Sans, radios de 8/12 px y temas claro, oscuro y alto contraste.
+Se añadieron la **landing** pública (14 secciones, descarga por sistema operativo, SEO), **Explorar** y **detalle de
+curso** con datos de ejemplo aislados en `src/mocks/`, y se rehizo el Inicio.
+
+| Comprobación | Resultado |
+|---|---|
+| axe-core en landing, acceso y todas las pantallas (claro, oscuro, alto contraste) | 0 incumplimientos |
+| Lighthouse 12, landing, build de producción — escritorio | Rend. 100 · Accesib. 100 · Buenas prácticas 100 · SEO 100 |
+| Lighthouse 12, landing — móvil simulado | Rend. 96 · Accesib. 100 · Buenas prácticas 100 · SEO 100 |
+| Reflujo 320 px, zoom 200 %, espaciado de texto, foco visible, objetivos ≥ 24 px, colores forzados | Correcto |
+| Pruebas funcionales de extremo a extremo | 19/19 |
+
+Problemas hallados y corregidos durante la iteración: `aria-label` que no contenía el texto visible (marca de la
+landing), saltos de nivel de encabezado en Explorar y Temario, `<dd>` sin `<dl>` en reseñas, texto blanco sobre el
+verde de «activo con novedades» (2,5:1), y desbordamiento horizontal a 360 px en la banda de descarga.
+
+Las desviaciones de color respecto al documento maestro (para llegar a AA) están en
+[`design-system.md`](design-system.md). Los límites anteriores siguen vigentes: no se declara conformidad WCAG, no hay
+pruebas con lectores de pantalla reales ni en Safari/Firefox, y la puntuación móvil de Lighthouse es simulada.

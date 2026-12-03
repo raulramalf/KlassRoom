@@ -1,0 +1,133 @@
+/* KlassRoom — tokens de diseño ("workspace de aprendizaje").
+   Fuente única para web y escritorio. Tema claro por defecto, oscuro y alto contraste.
+
+   Desviaciones respecto al documento maestro, para cumplir WCAG AA (ver docs/design-system.md):
+   · Rellenos con texto blanco usan #0F766E (5,5:1) en lugar de #0D9488 (3,7:1). #0D9488 queda para iconos y barras.
+   · El anillo de foco usa #0F766E sobre fondos claros (el #2DD4BF del documento da 1,9:1 sobre blanco) y #2DD4BF sobre fondos oscuros.
+   · Los bordes de controles usan #7C8D8D (3,5:1); #E3E8E8 se reserva a divisores y tarjetas (decorativos).
+   · Texto de estado sobre blanco usa tonos más profundos (#15803D, #B45309, #B91C1C, #0369A1); los tonos del documento se usan como relleno o punto.
+   · El coral #FB7185 solo se usa como relleno con texto #4C0519, o como fondo suave #FFE4E6 con texto #9F1239. */
+:root {
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  --mono: ui-monospace, 'Cascadia Code', Menlo, monospace;
+
+  /* Escala de 4 px */
+  --sp-xxs: 4px; --sp-xs: 8px; --sp-sm: 12px; --sp-md: 16px; --sp-lg: 20px;
+  --sp-xl: 24px; --sp-xxl: 32px; --sp-xxxl: 40px; --sp-section: 64px;
+
+  /* Formas: 8 px controles, 12 px tarjetas, 8 px avatares de espacio, círculo solo para personas */
+  --r-ctl: 8px; --r-card: 12px; --r-avatar: 8px; --r-tag: 6px; --r-full: 9999px;
+  --r-xs: 8px;
+
+  /* Densidad */
+  --ctl-h: 34px; --ctl-h-sm: 28px; --row-side: 32px; --row-dense: 28px; --cell-y: 10px;
+  --bar-h: 40px; --rail-w: 64px; --right-w: 360px;
+
+  /* Marca (documento maestro) */
+  --brand-teal: #0D9488; --brand-teal-strong: #0F766E; --brand-teal-hover: #115E59; --brand-teal-soft: #CCFBF1;
+  --brand-coral: #FB7185; --brand-coral-soft: #FFE4E6; --brand-highlight: #FDE68A;
+
+  /* Superficies y texto (claro) */
+  --bg: #ffffff;
+  --panel: #f6f8f8;
+  --surface: #ffffff;
+  --surface-2: #f6f8f8;
+  --surface-3: #edf1f1;
+  --border: #e3e8e8;
+  --border-strong: #7c8d8d;
+  --text: #0f1f1f;
+  --muted: #516363;
+  --faint: #5a6b6b;
+  --input-bg: #ffffff;
+  --track: #dfe7e7;
+  --overlay: rgba(7, 30, 30, 0.55);
+
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --on-primary: #ffffff;
+  --primary-soft: #ccfbf1;
+  --primary-soft-text: #134e4a;
+  --accent: #fb7185;
+  --on-accent: #4c0519;
+  --accent-soft: #ffe4e6;
+  --accent-text: #9f1239;
+  --highlight: #fde68a;
+  --link: #0f766e;
+  --ring: #0f766e;
+  --ring-side: #2dd4bf;
+
+  /* Estados: texto (AA sobre blanco) y relleno (marca) */
+  --ok: #15803d; --ok-fill: #22c55e; --ok-soft: #dcfce7;
+  --warn: #b45309; --warn-fill: #f59e0b; --warn-soft: #fef3c7;
+  --danger: #b91c1c; --danger-fill: #ef4444; --danger-soft: #fee2e2;
+  --info: #0369a1; --info-fill: #38bdf8; --info-soft: #e0f2fe;
+
+  /* Presencia */
+  --pres-online: #22c55e; --pres-away: #f59e0b; --pres-dnd: #ef4444;
+
+  /* Rail y barra lateral (oscuros en ambos temas) */
+  --rail: #071e1e;
+  --sidebar: #0b2b2a;
+  --side-text: #cfe5e1;
+  --side-muted: #93b5b0;
+  --side-active: #14b8a6;
+  --side-active-text: #042f2e;
+  --side-hover: rgba(255, 255, 255, 0.08);
+  --side-border: rgba(255, 255, 255, 0.12);
+
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --dur: 140ms;
+}
+
+:root[data-theme='dark'] {
+  --bg: #0e1514;
+  --panel: #141d1c;
+  --surface: #141d1c;
+  --surface-2: #1a2625;
+  --surface-3: #20302f;
+  --border: #22302f;
+  --border-strong: #5b7270;
+  --text: #e6efee;
+  --muted: #a7bbb8;
+  --faint: #8da3a0;
+  --input-bg: #0e1514;
+  --track: #2a3b3a;
+  --overlay: rgba(0, 0, 0, 0.7);
+
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --on-primary: #042f2e;
+  --primary-soft: rgba(45, 212, 191, 0.16);
+  --primary-soft-text: #99f6e4;
+  --accent: #fb7185;
+  --accent-soft: rgba(251, 113, 133, 0.16);
+  --accent-text: #fda4af;
+  --link: #2dd4bf;
+  --ring: #2dd4bf;
+
+  --ok: #4ade80; --ok-soft: rgba(74, 222, 128, 0.14);
+  --warn: #fbbf24; --warn-soft: rgba(251, 191, 36, 0.14);
+  --danger: #f87171; --danger-soft: rgba(248, 113, 113, 0.14);
+  --info: #38bdf8; --info-soft: rgba(56, 189, 248, 0.14);
+
+  --rail: #050f0f;
+  --sidebar: #0a2120;
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+:root[data-theme='contrast'] {
+  --bg: #000000; --panel: #000000; --surface: #000000; --surface-2: #1a1a1a; --surface-3: #2b2b2b;
+  --border: #ffffff; --border-strong: #ffffff; --text: #ffffff; --muted: #ffffff; --faint: #e8e8e8;
+  --input-bg: #000000; --track: #555555; --overlay: rgba(0, 0, 0, 0.88);
+  --primary: #ffd400; --primary-hover: #fff27a; --on-primary: #000000; --primary-soft: #1a1a1a; --primary-soft-text: #ffd400;
+  --accent: #ff9fb0; --on-accent: #000000; --accent-soft: #1a1a1a; --accent-text: #ff9fb0; --highlight: #ffd400;
+  --link: #7fd1ff; --ring: #ffd400;
+  --ok: #4dff9a; --ok-soft: #0a2a18; --warn: #ffd400; --warn-soft: #2a2300; --danger: #ff8b8b; --danger-soft: #2e0d0d; --info: #7fd1ff; --info-soft: #0d2230;
+  --rail: #000000; --sidebar: #000000; --side-text: #ffffff; --side-muted: #e8e8e8; --side-active: #ffd400; --side-active-text: #000000;
+  --side-hover: rgba(255, 255, 255, 0.18); --side-border: #ffffff;
+  --shadow-pop: none;
+}
+
+:root[data-density='compact'] { --ctl-h: 30px; --ctl-h-sm: 26px; --row-side: 28px; --row-dense: 24px; --cell-y: 6px; }

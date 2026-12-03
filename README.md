@@ -204,21 +204,31 @@ Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
 
 ## Diseño
 
-Interfaz institucional: **ángulos rectos en todos los elementos**, líneas de 1 px, rejilla visible y jerarquía por
-reglas y tipografía. Sin degradados, sombras decorativas ni ilustraciones. Una barra lateral con etiquetas
-(*Espacio de trabajo*, *Mis cursos*, *Cuenta*), migas de pan, cabeceras de página uniformes, indicadores en rejilla y
-tablas para los datos. Tema claro (por defecto), oscuro y de alto contraste, con densidad cómoda o compacta.
+Interfaz de **workspace de aprendizaje**: barra de espacios (64 px), barra lateral con tus cursos como canales y
+mensajes con presencia (260 px, redimensionable y plegable), panel principal con cabecera de contexto y **panel
+derecho contextual** (360 px, se cierra con `Esc`). Barra superior de 40 px con atrás/adelante y buscador
+(`Ctrl/Cmd+K`). Tema claro (por defecto), oscuro y de alto contraste, con densidad cómoda o compacta.
 
 | Token | Hex | Uso |
 |---|---|---|
-| Blood Red | `#8C1C13` | Acciones primarias, enlaces, foco, marca "K" |
-| Blushed Brick | `#BF4342` | Acento en el tema oscuro y contadores |
-| Sand Dune | `#E7D7C1` | Base del lienzo y de las zonas secundarias (`#F6F1E8`, `#ECE4D6`) |
-| Banda oscura | `#21100D` | Barra superior y panel de acceso |
+| Teal | `#0F766E` | Acciones primarias, enlaces, foco, marca "K" |
+| Coral | `#FB7185` | Acento (contadores, racha, menciones), siempre con texto oscuro |
+| Barra lateral / de espacios | `#0B2B2A` / `#071E1E` | Marco oscuro de navegación |
 
-Tipografía **IBM Plex** (Serif para títulos, Sans para la interfaz, Mono para códigos y cifras), empaquetada.
-La auditoría de accesibilidad (333 incumplimientos medidos → 0 con axe-core), las comprobaciones manuales y sus
-**límites** están en [`docs/design-audit.md`](docs/design-audit.md). No se declara conformidad WCAG.
+Tipografía **Inter** (interfaz) y **Plus Jakarta Sans** (títulos), empaquetadas. Iconos Lucide.
+
+- **Landing** pública en `/` (sin sesión) con descarga detectando el sistema operativo; acceso en `/acceso`.
+- **Inicio**, **Explorar** (`/explore`) y **detalle de curso** (`/explore/:slug`).
+- Lighthouse sobre la landing (build de producción): Accesibilidad 100 y SEO 100 (escritorio y móvil).
+  axe-core: 0 incumplimientos en todas las pantallas y temas.
+
+> **Datos de ejemplo:** Explorar, el detalle de catálogo, los grupos de estudio, logros, horas y racha del Inicio, los
+> cursos destacados, la conversación y los precios de la landing son **ficticios** (marcados «Ejemplo»; ver
+> `frontend/src/mocks/`). Los enlaces de descarga aún no existen y muestran «Próximamente».
+
+Tokens, componentes, desviaciones de accesibilidad respecto al documento de diseño, marcadores por rellenar y
+**límites** de la verificación: [`docs/design-system.md`](docs/design-system.md). Historial de auditorías:
+[`docs/design-audit.md`](docs/design-audit.md). No se declara conformidad WCAG.
 
 ## Roadmap
 
@@ -231,7 +241,7 @@ La auditoría de accesibilidad (333 incumplimientos medidos → 0 con axe-core),
 ## Documentación
 
 [`docs/`](docs): [pitch](docs/pitch.md) · [resumen ejecutivo](docs/executive-summary.md) ·
-[visión (landing)](docs/vision.md) · [arquitectura](docs/architecture.md) · [API](docs/api.md) · [auditoría de diseño y accesibilidad](docs/design-audit.md)
+[visión (landing)](docs/vision.md) · [arquitectura](docs/architecture.md) · [API](docs/api.md) · [sistema de diseño](docs/design-system.md) · [auditoría de diseño y accesibilidad](docs/design-audit.md)
 
 ## Licencia
 

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Archive } from 'lucide-react'
 import { api, type Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { usePageTitle } from '../lib/title'
 import { useToast } from '../lib/toast'
-import { PageHeader } from '../components/PageHeader'
+import { CourseCardCompact } from '../components/CourseCard'
+import { ContextHeader } from '../components/PageHeader'
 import { Empty, Spinner } from '../components/ui'
-import CourseCard from '../components/CourseCard'
 
 export default function Archived() {
   usePageTitle('Cursos archivados')
@@ -17,12 +18,12 @@ export default function Archived() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Archivo' }]} eyebrow="Archivo" title="Cursos archivados" description="No aparecen en Inicio ni en el calendario. Puedes restaurarlos cuando quieras." />
-      {courses === null ? <Spinner /> : courses.length === 0 ? <Empty>No hay cursos archivados.</Empty> : (
+      <ContextHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Archivo' }]} icon={<Archive size={18} />} title="Cursos archivados" description="No aparecen en Inicio ni en el calendario. Puedes restaurarlos cuando quieras." />
+      {courses === null ? <Spinner /> : courses.length === 0 ? <Empty icon={<Archive size={22} />}>No hay cursos archivados.</Empty> : (
         <div className="grid">
           {courses.map(c => (
             <div key={c.id} className="stack" style={{ gap: 8 }}>
-              <CourseCard course={c} />
+              <CourseCardCompact course={{ id: c.id, title: c.title, color: c.color, to: `/courses/${c.id}/stream`, subtitle: c.section ?? c.teacherName }} />
               {user?.role === 'TEACHER' && <button onClick={async () => { await api.archiveCourse(c.id, false); toast('Curso restaurado'); load() }}>Restaurar curso</button>}
             </div>
           ))}

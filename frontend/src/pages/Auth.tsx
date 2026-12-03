@@ -1,19 +1,22 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import type { Role } from '../lib/api'
 import { usePageTitle } from '../lib/title'
 import { ErrorText, Mark, useAction } from '../components/ui'
 
 const POINTS: [string, string, string][] = [
-  ['01', 'Rutas adaptativas', 'Cada competencia se desbloquea cuando se domina la anterior. El avance depende del dominio, no del calendario.'],
-  ['02', 'Seguimiento temprano', 'Indicadores explicables de entregas, notas y asistencia para actuar antes de que un alumno se descuelgue.'],
-  ['03', 'Todo el aula en un sitio', 'Tablón, tareas, calificaciones, asistencia, chat, mensajes privados y videollamada.'],
+  ['1', 'Cursos como canales', 'Cada curso es un espacio con su tablón, tareas, chat y ruta de aprendizaje.'],
+  ['2', 'Progreso siempre visible', 'Notas, asistencia y próximas entregas en una sola pantalla.'],
+  ['3', 'Comunidad en tiempo real', 'Chat, mensajes directos y reuniones con Google Meet.'],
 ]
 
 export default function AuthPage() {
   usePageTitle('Acceso')
   const { login, register } = useAuth()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState<'login' | 'register'>(params.get('modo') === 'registro' ? 'register' : 'login')
   const [role, setRole] = useState<Role>('STUDENT')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -29,15 +32,16 @@ export default function AuthPage() {
   return (
     <main className="auth">
       <section className="auth-hero" aria-labelledby="hero-title">
-        <div className="auth-brand"><Mark />KlassRoom</div>
-        <h1 id="hero-title">La clase, a la velocidad del pensamiento.</h1>
+        <Link to="/" className="auth-brand"><Mark />KlassRoom</Link>
+        <h1 id="hero-title">Aprende en equipo, no a solas</h1>
         <ol className="auth-points">
           {POINTS.map(([n, t, d]) => <li key={n}><span className="n" aria-hidden="true">{n}</span><div><strong>{t}</strong><p>{d}</p></div></li>)}
         </ol>
       </section>
       <section className="auth-panel" aria-labelledby="form-title">
         <form className="card auth-card stack" onSubmit={submit} style={{ gap: 16 }}>
-          <h2 id="form-title">{mode === 'login' ? 'Acceder a tu aula' : 'Crear una cuenta'}</h2>
+          <Link to="/" className="muted row" style={{ gap: 4, fontSize: 13 }}><ArrowLeft size={14} aria-hidden="true" />Volver a la página principal</Link>
+          <h2 id="form-title">{mode === 'login' ? 'Accede a tu espacio' : 'Crea tu cuenta'}</h2>
           <div className="segmented" role="group" aria-label="Modo de acceso">
             <button type="button" aria-pressed={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Entrar</button>
             <button type="button" aria-pressed={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>Crear cuenta</button>

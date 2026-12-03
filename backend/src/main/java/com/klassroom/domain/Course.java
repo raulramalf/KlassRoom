@@ -27,7 +27,7 @@ public class Course {
 
     /** Color de cabecera del curso (#RRGGBB). */
     @Column(nullable = false, length = 7)
-    private String color = "#8C1C13";
+    private String color = "#0F766E";
 
     /** Grupo/aula, p. ej. "3ºA · Aula 12". */
     @Column(length = 80)
