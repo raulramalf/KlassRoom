@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { LogOut, Plus, Settings as SettingsIcon } from 'lucide-react'
 import { useAuth } from '../lib/auth'
+import { useNewCourse } from './NewCourse'
 import { Avatar, useDismiss } from './ui'
 
 /**
@@ -16,12 +17,13 @@ export default function SpaceRail({ connected }: { connected: boolean }) {
   const close = useCallback(() => setMenu(false), [])
   const ref = useDismiss<HTMLDivElement>(menu, close)
   const teacher = user?.role === 'TEACHER'
+  const newCourse = useNewCourse()
 
   return (
     <nav className="rail" aria-label="Espacios">
       <Link to="/" className="space active" aria-label="KlassRoom, inicio" aria-current="page" title="KlassRoom">K</Link>
       <hr className="rail-sep" />
-      <button className="space add tip" data-tip={teacher ? 'Crear curso' : 'Unirse a un curso'} onClick={() => nav('/?nuevo=1')} aria-label={teacher ? 'Crear curso' : 'Unirse a un curso'}>
+      <button className="space add tip" data-tip={teacher ? 'Crear curso' : 'Unirse a un curso'} onClick={newCourse} aria-label={teacher ? 'Crear curso' : 'Unirse a un curso'}>
         <Plus size={18} aria-hidden="true" />
       </button>
       <span className="spacer" />

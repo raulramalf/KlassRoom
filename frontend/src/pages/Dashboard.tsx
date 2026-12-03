@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Award, CalendarClock, ChevronRight, CircleCheck, Flame, Plus, Users } from 'lucide-react'
 import { api, type AppNotification, type CalendarItem, type Course, type CourseOverview, type TodoItem } from '../lib/api'
@@ -7,13 +7,12 @@ import { fmtDate, fmtDateTime, fmtTime, localKey, timeAgo } from '../lib/format'
 import { useRightPanel } from '../lib/rightPanel'
 import { lastCourse } from '../lib/shellState'
 import { usePageTitle } from '../lib/title'
-import { useToast } from '../lib/toast'
 import { achievements, hoursLast7Days, PREVIEW_WIDGETS, streak, studyGroups } from '../mocks'
 import { CourseCardCompact, type CourseCardData } from '../components/CourseCard'
-import CourseForm from '../components/CourseForm'
+import { useNewCourse } from '../components/NewCourse'
 import { ContextHeader } from '../components/PageHeader'
 import ProgressRing, { ProgressBar } from '../components/ProgressRing'
-import { Avatar, CourseAvatar, Empty, ErrorText, ExampleTag, Modal, useAction } from '../components/ui'
+import { Avatar, CourseAvatar, Empty, ExampleTag } from '../components/ui'
 
 const dayHead = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'short' })
 const today = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -46,18 +45,14 @@ export default function Dashboard() {
   const [todo, setTodo] = useState<TodoItem[]>([])
   const [agenda, setAgenda] = useState<CalendarItem[]>([])
   const [news, setNews] = useState<AppNotification[] | null>(null)
-  const [creating, setCreating] = useState(false)
-  const [joining, setJoining] = useState(false)
+  const newCourse = useNewCourse()
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
 
-  // El botón + del rail y de la barra lateral navega a /?nuevo=1 para abrir el diálogo correspondiente.
+  // Enlace profundo /?nuevo=1 (el "+" del lateral ya abre el diálogo en el sitio, sin navegar).
   useEffect(() => {
-    if (params.get('nuevo')) {
-      if (teacher) setCreating(true); else setJoining(true)
-      setParams({}, { replace: true })
-    }
-  }, [params, setParams, teacher])
+    if (params.get('nuevo')) { newCourse(); setParams({}, { replace: true }) }
+  }, [params, setParams, newCourse])
 
   const load = useCallback(() => {
     api.overview().then(setOverview).catch(() => setOverview([]))
@@ -121,8 +116,8 @@ export default function Dashboard() {
           )}
           {last && <button onClick={() => nav(`/courses/${last}/stream`)}>Ir a mi último curso<ChevronRight size={14} aria-hidden="true" /></button>}
           {teacher
-            ? <button className="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" />Crear curso</button>
-            : <button className="primary" onClick={() => setJoining(true)}><Plus size={16} aria-hidden="true" />Unirse a un curso</button>}
+            ? <button className="primary" onClick={newCourse}><Plus size={16} aria-hidden="true" />Crear curso</button>
+            : <button className="primary" onClick={newCourse}><Plus size={16} aria-hidden="true" />Unirse a un curso</button>}
         </>}
       />
 
@@ -250,29 +245,6 @@ export default function Dashboard() {
         </div>
       )}
 
-      {creating && <CourseForm onClose={() => setCreating(false)} onSaved={(c: Course) => { setCreating(false); load(); nav(`/courses/${c.id}/stream`) }} />}
-      {joining && <JoinModal onClose={() => setJoining(false)} onJoined={(c: Course) => { setJoining(false); load(); nav(`/courses/${c.id}/stream`) }} />}
     </>
-  )
-}
-
-function JoinModal({ onClose, onJoined }: { onClose: () => void; onJoined: (c: Course) => void }) {
-  const [code, setCode] = useState('')
-  const { busy, error, run } = useAction()
-  const toast = useToast()
-  const submit = async (e: FormEvent) => {
-    e.preventDefault()
-    const c = await run(() => api.joinCourse(code))
-    if (c) { toast(`Te has unido a ${c.title}`); onJoined(c) }
-  }
-  return (
-    <Modal title="Unirse a un curso" onClose={onClose}>
-      <form className="stack" onSubmit={submit}>
-        <p className="muted">Pide a tu profesor el código del curso (6 caracteres).</p>
-        <label>Código del curso<input value={code} onChange={e => setCode(e.target.value.toUpperCase())} required maxLength={12} autoFocus placeholder="MATH3A" className="mono" /></label>
-        <ErrorText error={error} />
-        <div className="row between"><span /><div className="row"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>Unirme</button></div></div>
-      </form>
-    </Modal>
   )
 }

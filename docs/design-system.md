@@ -14,9 +14,23 @@ No hay WebXR, cámara ni sensores propios: es **profundidad simulada con CSS 3D*
 | Maqueta en perspectiva con capas a distinta profundidad (paralaje) | Hero de la landing | Puntero, giroscopio del móvil (donde el sistema lo entrega sin pedir permiso) y scroll (la maqueta se endereza) |
 | Anclas con punto y pulso, retícula de esquina, haz de «escaneo» y suelo de rejilla | Hero de la landing | Una sola vez al cargar (pulsos: 3 repeticiones) |
 | Tarjetas que se inclinan hacia el puntero y haz de luz que sigue al cursor | Tarjetas de curso, logros, estadísticas, tarjetas de la landing | Puntero (no en pantallas táctiles) |
-| Las hojas de la interfaz «se ensamblan» en profundidad al entrar; panel derecho que entra girando | Aplicación | Al cargar / al abrir el panel |
-| Entradas escalonadas, anillos y barras que se dibujan, diálogos con perspectiva | Aplicación | Al aparecer |
+| Las hojas de la interfaz «se ensamblan» en profundidad | Aplicación | **Solo la primera vez** que se carga la app |
+| Entrada escalonada corta del contenido | Aplicación | Al cambiar de sección o de curso (no al cambiar de pestaña) |
+| Anillos y barras que se dibujan; diálogos con perspectiva y muelle | Aplicación | Al aparecer |
+| La barra lateral se desliza bajo la hoja principal; el panel derecho gana y cede espacio de forma continua | Aplicación | Ocultar/mostrar panel, abrir/cerrar panel derecho |
+| Indicador activo del menú que viaja de un enlace a otro; curso nuevo que «cae» con un destello dorado | Barra lateral | Navegar / crear o unirse a un curso |
 | Luz ambiental que deriva despacio | Escenario de la app, hero, acceso | Continuo (se detiene con «Reducir movimiento») |
+
+### Principios de movimiento (por qué no se ve «pegado»)
+1. **Coreografía, no ruido.** Solo se anima lo que cambia de verdad: entrada completa una vez; cambio de sección = entrada corta
+   (3 niveles de retardo como máximo); cambio de pestaña = fundido de 160 ms. `Shell` marca `<main data-nav="boot|section|tab">`.
+2. **Física.** Los cambios de tamaño y posición usan **muelles reales**: `--spring-soft` (casi sin rebote, 385 ms, layout) y
+   `--spring-pop` (rebote visible, 400 ms, pulsaciones y apariciones). Son la solución exacta de un oscilador amortiguado
+   muestreada en `linear()`, con `cubic-bezier` de reserva. Cada uno solo se ve bien con la duración con la que asienta.
+3. **Continuidad.** Las columnas del grid (`grid-template-columns`) y los márgenes transicionan, así que nada salta: antes,
+   ocultar la barra lateral o abrir el panel derecho eran un salto de un solo fotograma (medido: 354 → 94 px; 1076 → 706 px).
+4. **Solo `transform` y `opacity`** en lo que se mueve mucho (la flotación del hero usaba `margin-top`, que fuerza layout).
+5. **Sin repeticiones por inercia.** Se eliminaron los pulsos de presencia al navegar y los relanzamientos al cambiar de pestaña.
 
 ### Reducir movimiento
 - Botón **«Reducir movimiento»** (icono de órbita) en la barra superior de la app y en la barra de la landing, y opción **Ajustes → Apariencia → Movimiento**.
@@ -36,9 +50,9 @@ CSS: `src/styles/motion.css` (aplicación) y `src/styles/landing.css` (landing).
 |---|---|---|
 | Escenario | pantalla completa | Fondo azul noche con luces zafiro/oro. Las demás zonas flotan encima con 10 px de separación. |
 | `SpaceRail` | 64 px | Hoja de cristal con la marca «K» y acceso a la cuenta. Un solo espacio hasta que exista el concepto de organización. |
-| `Sidebar` | 260 px (200–360, redimensionable) | Hoja redondeada. Secciones plegables *Mis cursos* y *Mensajes*; se contrae con `Ctrl+\`. Ancho y estado se guardan en `localStorage`. El separador es `role="separator"` y se mueve con ← → Inicio Fin. Elemento activo: píldora dorada. |
+| `Sidebar` | 260 px (200–360, redimensionable) | Hoja redondeada. **Ocultar:** botón en su cabecera, botón de la barra superior o `Ctrl+\`; al ocultarse queda una pestaña en el borde para volver a mostrarla. **Añadir curso:** fila «Crear un curso / Unirse a un curso» al final de la lista, «+» de la sección y «+» del rail; abren el diálogo en el sitio (sin navegar a Inicio) y el curso nuevo aparece en la lista con animación. Secciones plegables *Mis cursos* y *Mensajes*; se contrae con `Ctrl+\`. Ancho y estado se guardan en `localStorage`. El separador es `role="separator"` y se mueve con ← → Inicio Fin. Elemento activo: píldora dorada. |
 | Principal | flexible | Hoja clara (marfil) con `ContextHeader` (migas, icono, miembros, acciones). |
-| `RightPanel` | 360 px | Hoja que entra en perspectiva. Se cierra con `Esc`; devuelve el foco a quien lo abrió. En móvil ocupa casi toda la pantalla. |
+| `RightPanel` | 360 px | Hoja que entra en perspectiva mientras la columna se abre, y sale con animación (sigue montada ~300 ms, `aria-hidden`). Se cierra con `Esc`; devuelve el foco a quien lo abrió. En móvil ocupa casi toda la pantalla. |
 | `Topbar` | 44 px | Sobre el escenario: atrás/adelante, buscador en píldora (`Ctrl/Cmd+K`), conexión, ayuda, movimiento, tema, notificaciones. |
 | `BottomNav` | móvil | Dock flotante de cuatro iconos; la barra lateral pasa a cajón (≤ 820 px). |
 
@@ -134,7 +148,8 @@ animaciones de entrada (≈ 1,5 s): medir a mitad de una animación da falsos re
 | Reflujo a 320 px, zoom 200 %, espaciado de texto, foco visible, objetivos ≥ 24 px | Correcto |
 | Pruebas funcionales de extremo a extremo (archivos, chat, mensajes, búsqueda, Google Meet, presencia, atajos) | 19/19 |
 | Pruebas de diseño (landing, detección de SO, barra lateral, panel derecho y `Esc`, historial, Explorar, estados, móvil) | Correctas |
-| Pruebas de movimiento (25): paralaje con puntero y giroscopio simulado, scroll, inclinación de tarjetas y retorno, entrada animada, botón de movimiento (landing, barra superior y Ajustes), persistencia, `prefers-reduced-motion`, cero animaciones activas en modo reducido | 25/25 |
+| Pruebas de movimiento (26): paralaje con puntero y giroscopio simulado, scroll, inclinación de tarjetas y retorno, entrada animada, botón de movimiento (landing, barra superior y Ajustes), persistencia, `prefers-reduced-motion`, cero animaciones activas en modo reducido | 26/26 |
+| Pruebas de layout animado (19): ocultar/mostrar panel y abrir/cerrar panel derecho con 11–19 posiciones intermedias medidas fotograma a fotograma, indicador activo que viaja (17 posiciones) y se alinea al terminar, cambio de pestaña sin animaciones de entrada, crear curso desde el lateral sin salir de la página, curso nuevo con animación, «+» del rail para alumnos | 19/19 |
 
 **Límites:** Lighthouse y axe solo detectan una parte de los problemas; **no se declara conformidad WCAG**.
 No se ha probado con lectores de pantalla reales (NVDA, JAWS, VoiceOver), ni en Safari, Firefox o móviles reales; en particular

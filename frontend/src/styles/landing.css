@@ -102,7 +102,7 @@
 .float.f2 { left: -26px; bottom: 56px; background: var(--accent-soft); color: var(--accent-text); transform: translate3d(calc(var(--px) * 34px), calc(var(--py) * 20px), 130px); }
 .float.f3 { right: -18px; bottom: -16px; transform: translate3d(calc(var(--px) * 20px), calc(var(--py) * 12px), 80px); }
 .hero-art .float { animation: bob 6s ease-in-out infinite; } .hero-art .float.f2 { animation-delay: -2s; } .hero-art .float.f3 { animation-delay: -4s; }
-@keyframes bob { 50% { margin-top: -7px; } }
+@keyframes bob { 50% { translate: 0 -7px; } }
 
 .facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; text-align: center; }
 .facts strong { display: block; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -.01em; } .facts span { color: var(--muted); font-size: 14px; }

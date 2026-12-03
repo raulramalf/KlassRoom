@@ -6,6 +6,7 @@ import { api, type Conversation, type Course } from './api'
 export function useWorkspaceData() {
   const loc = useLocation()
   const [courses, setCourses] = useState<Course[]>([])
+  const [loaded, setLoaded] = useState(false)
   const [todoCount, setTodoCount] = useState(0)
   const [dmUnread, setDmUnread] = useState(0)
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -13,7 +14,7 @@ export function useWorkspaceData() {
 
   // Se refresca al navegar (crear/unirse/archivar, tareas entregadas…).
   useEffect(() => {
-    api.courses().then(setCourses).catch(() => setCourses([]))
+    api.courses().then(c => { setCourses(c); setLoaded(true) }).catch(() => { setCourses([]); setLoaded(true) })
     api.todo().then(t => setTodoCount(t.length)).catch(() => setTodoCount(0))
     api.dmConversations().then(setConversations).catch(() => setConversations([]))
   }, [loc.pathname])
@@ -37,5 +38,5 @@ export function useWorkspaceData() {
     return () => { cancelled = true; clearInterval(id) }
   }, [courses])
 
-  return { courses, todoCount, dmUnread, setDmUnread, conversations, online }
+  return { courses, loaded, todoCount, dmUnread, setDmUnread, conversations, online }
 }
