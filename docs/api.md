@@ -9,10 +9,10 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | GET | `/api/me` | cualquiera | Usuario actual |
 | GET | `/api/courses?archived=false` | cualquiera | Mis cursos (propios o matriculados), activos o archivados |
 | POST | `/api/courses` | profesor | Crea curso `{title,description,color?,section?}` |
-| PUT | `/api/courses/{id}` | profesor del curso | Edita título, descripción, color y grupo |
+| PUT | `/api/courses/{id}` | profesor del curso | Edita título, descripción, color, grupo y `studentUploads` (opcional: si falta, no cambia) |
 | POST | `/api/courses/{id}/archive?value=true` | profesor del curso | Archiva o restaura |
 | POST | `/api/courses/join` | alumno | Se une con `{joinCode}` |
-| GET | `/api/courses/{id}` | miembro | Detalle (`joinCode` solo para el profesor; `coverVersion` nulo si no hay portada) |
+| GET | `/api/courses/{id}` | miembro | Detalle (`joinCode` solo para el profesor; `coverVersion` nulo si no hay portada; `studentUploads`: si los alumnos pueden proponer archivos) |
 | GET | `/api/courses/{id}/path` | miembro | Ruta con estado por alumno (`MASTERED`/`IN_PROGRESS`/`UNLOCKED`/`LOCKED`) |
 | POST | `/api/courses/{id}/competencies` | profesor del curso | Añade competencia `{title,description,masteryThreshold}` |
 | GET | `/api/courses/{id}/assignments` | miembro | Tareas (alumno: con su entrega y `locked`) |
@@ -62,10 +62,20 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | GET | `/api/courses/{id}/cover` | miembro | Imagen de portada (inline, `nosniff`, caché privada de un día; la URL del cliente lleva `?v=<coverVersion>`). 404 si no hay |
 | POST | `/api/courses/{id}/cover` | profesor del curso | Sube la portada (multipart `file`; PNG/JPG/GIF/WebP, hasta 5 MB; **se comprueban los primeros bytes**, no solo la extensión; SVG rechazado). Devuelve `{coverVersion}` |
 | DELETE | `/api/courses/{id}/cover` | profesor del curso | Quita la portada |
-| GET | `/api/courses/{id}/library` | miembro | Biblioteca de archivos del curso (más recientes primero) |
-| POST | `/api/courses/{id}/library` | profesor del curso | Sube un archivo a la biblioteca (multipart `file`, mismos tipos y 10 MB que los adjuntos; máx. 300 por curso). Avisa al alumnado |
+| GET | `/api/courses/{id}/library` | miembro | Archivos de la biblioteca, más recientes primero: los **aprobados** y los propios pendientes (el profesor ve todos). Cada uno trae `folderId` (nulo = raíz) y `approved` |
+| POST | `/api/courses/{id}/library?folderId=` | miembro | Sube un archivo (multipart `file`; mismos tipos y 10 MB que los adjuntos; máx. 300 por curso). **Profesor:** queda publicado y se avisa al alumnado. **Alumno:** solo si el curso lo permite (`studentUploads`); queda *pendiente de aprobar* (máx. 10 a la vez) y se avisa al profesor |
+| POST | `/api/files/{id}/approve` | profesor del curso | Aprueba una propuesta de alumno: pasa a verla todo el curso y se avisa al alumnado y a su autor. Rechazarla = `DELETE /api/files/{id}` (se avisa al autor) |
+| PUT | `/api/files/{id}/folder` | profesor del curso | Mueve un archivo de la biblioteca `{folderId}` (nulo = raíz) |
+| GET | `/api/courses/{id}/library/folders` | miembro | Carpetas `[{id,parentId,name}]` |
+| POST | `/api/courses/{id}/library/folders` | profesor del curso | Crea carpeta `{name,parentId?}`: hasta 3 niveles y 100 por curso; nombre único (sin distinguir mayúsculas) dentro de su carpeta madre; sin `/` ni `\` |
+| PUT | `/api/library/folders/{id}` | profesor del curso | Renombra `{name}` |
+| DELETE | `/api/library/folders/{id}` | profesor del curso | Borra una carpeta **vacía** (409 si tiene archivos o subcarpetas) |
+| POST | `/api/me/avatar` | cualquiera | Foto de perfil (multipart `file`; PNG/JPG/GIF/WebP, hasta 2 MB, firma comprobada). El cliente la recorta a 256×256. Devuelve `{avatarVersion}` |
+| DELETE | `/api/me/avatar` | cualquiera | Quita la foto de perfil |
+| GET | `/api/avatars` | cualquiera | `{idUsuario: versión}` de las personas **con foto que puedo ver** (yo, mi profesorado o alumnado y mis compañeros de curso) |
+| GET | `/api/users/{id}/avatar` | yo o quien comparta curso conmigo | Imagen en línea, `nosniff`, caché privada de un día (la URL del cliente lleva `?v=`). 404 si no hay foto o no se puede ver |
 
 ## WebSocket (STOMP)
 - Endpoint: `/ws` · `CONNECT` con cabecera `Authorization: Bearer <token>`.
 - Suscribirse: `/topic/courses/{id}/chat` (eventos `{type: CREATED|UPDATED, message}`), `/topic/courses/{id}/typing` y `/topic/users/{miId}/dm` (solo el propio buzón).
-- Enviar: `/app/courses/{id}/chat` con `{ "content": "...", "replyToId": null }` · `/app/courses/{id}/typing`.
+- Enviar: `/app/courses/{id}/chat` con `{ "content": "...", "replyToId": null, "attachmentIds": [] }` (el texto puede ir vacío si hay adjuntos: se suben antes con `POST /api/courses/{id}/files`; máx. 4 por mensaje; los mensajes traen `attachments`; borrar el mensaje elimina sus archivos) · `/app/courses/{id}/typing`.

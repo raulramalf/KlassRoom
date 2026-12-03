@@ -206,7 +206,7 @@ export default function Sidebar({ width, onResize, onDrag, onCollapse, courses, 
             {shown.map(c => (
               <li key={c.user.id}>
                 <NavLink to={`/messages/${c.user.id}`} className={`nav-link${c.unread > 0 ? ' unread' : ''}`}>
-                  <Avatar name={c.user.name} size="sm" presence={online.has(c.user.id) ? 'online' : 'off'} />
+                  <Avatar name={c.user.name} userId={c.user.id} size="sm" presence={online.has(c.user.id) ? 'online' : 'off'} />
                   <span className="grow">{c.user.name}<span className="sr-only">{online.has(c.user.id) ? ', en línea' : ''}</span></span>
                   {c.unread > 0 && <span className="count">{c.unread}<span className="sr-only"> sin leer</span></span>}
                 </NavLink>

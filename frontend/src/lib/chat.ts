@@ -62,11 +62,12 @@ export function useCourseChat(courseId: number) {
     return () => { cancelled = true; clearInterval(poll); clearInterval(expire); setConnected(false); void c.deactivate() }
   }, [courseId])
 
-  const send = useCallback((content: string, replyToId?: number) => {
+  /** Envía un mensaje. Puede ir sin texto si lleva archivos ya subidos (attachmentIds). */
+  const send = useCallback((content: string, replyToId?: number, attachmentIds: number[] = []) => {
     const text = content.trim()
-    if (!text || !client.current?.connected) return false
+    if ((!text && attachmentIds.length === 0) || !client.current?.connected) return false
     lastTyping.current = 0 // tras enviar, la siguiente pulsación vuelve a avisar enseguida
-    client.current.publish({ destination: `/app/courses/${courseId}/chat`, body: JSON.stringify({ content: text, replyToId: replyToId ?? null }) })
+    client.current.publish({ destination: `/app/courses/${courseId}/chat`, body: JSON.stringify({ content: text, replyToId: replyToId ?? null, attachmentIds }) })
     return true
   }, [courseId])
 

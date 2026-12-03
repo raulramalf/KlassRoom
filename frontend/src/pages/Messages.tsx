@@ -64,7 +64,7 @@ export default function Messages() {
           <nav className="dm-list" aria-label="Conversaciones">
             {convs.map(c => (
               <button key={c.user.id} className={`dm-item${c.user.id === otherId ? ' active' : ''}`} onClick={() => nav(`/messages/${c.user.id}`)}>
-                <Avatar name={c.user.name} size="lg" />
+                <Avatar name={c.user.name} userId={c.user.id} size="lg" />
                 <span className="meta"><strong>{c.user.name}</strong><small>{c.lastMessage ?? (c.user.role === 'TEACHER' ? 'Profesor' : 'Alumno')}</small></span>
                 <span className="faint" style={{ fontSize: 11, textAlign: 'right' }}>{c.lastAt ? timeAgo(c.lastAt) : ''}{c.unread > 0 && <span className="unread-pill" style={{ marginTop: 4, marginLeft: 'auto' }}>{c.unread}</span>}</span>
               </button>
@@ -75,7 +75,7 @@ export default function Messages() {
               <>
                 <div className="dm-head">
                   <button className="ghost icon small menu-btn" onClick={() => nav('/messages')} aria-label="Volver"><ArrowLeft size={16} /></button>
-                  <Avatar name={active.user.name} /><span>{active.user.name}</span>
+                  <Avatar name={active.user.name} userId={active.user.id} /><span>{active.user.name}</span>
                   <span className="badge" style={{ marginLeft: 'auto' }}>{active.user.role === 'TEACHER' ? 'Profesor' : 'Alumno'}</span>
                 </div>
                 <div className="dm-log" role="log" aria-live="polite">

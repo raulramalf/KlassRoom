@@ -32,14 +32,24 @@ public final class Dtos {
         @NotBlank @Size(max = 150) String title,
         @Size(max = 2000) String description,
         @Pattern(regexp = "^#[0-9a-fA-F]{6}$", message = "debe ser un color #RRGGBB") String color,
-        @Size(max = 80) String section) {}
+        @Size(max = 80) String section,
+        /** Opcional: si los alumnos pueden proponer archivos a la biblioteca (nulo = no cambia). */
+        Boolean studentUploads) {}
     public record JoinRequest(@NotBlank String joinCode) {}
     public record CourseDto(Long id, String title, String description, String teacherName,
                             String joinCode, long studentCount, String color, String section,
-                            boolean archived, Long coverVersion) {}
+                            boolean archived, Long coverVersion, boolean studentUploads) {}
     /** Versión de la portada (nula si no hay): cambia con cada imagen nueva. */
     public record CoverDto(Long coverVersion) {}
-    public record LibraryFileDto(Long id, String name, long size, String contentType, String uploaderName, Instant createdAt) {}
+    /** folderId nulo = raíz. approved=false: propuesto por un alumno y pendiente de aprobar. */
+    public record LibraryFileDto(Long id, String name, long size, String contentType, Long uploaderId, String uploaderName,
+                                 Instant createdAt, Long folderId, boolean approved) {}
+    public record FolderDto(Long id, Long parentId, String name) {}
+    public record FolderRequest(@NotBlank @Size(max = 80) String name, Long parentId) {}
+    public record RenameFolderRequest(@NotBlank @Size(max = 80) String name) {}
+    public record MoveFileRequest(Long folderId) {}
+    /** Mapa idUsuario → versión de su foto, solo de las personas con foto que puedo ver. */
+    public record AvatarVersionDto(Long avatarVersion) {}
 
     // ---- Ruta de aprendizaje ----
     public record CompetencyRequest(
@@ -78,12 +88,13 @@ public final class Dtos {
                           long daysSinceActivity, List<String> factors) {}
 
     // ---- Chat ----
-    public record ChatInput(@NotBlank @Size(max = 2000) String content, Long replyToId) {}
+    /** El texto puede ir vacío si hay adjuntos (se comprueba en el servicio). */
+    public record ChatInput(@Size(max = 2000) String content, Long replyToId, List<Long> attachmentIds) {}
     public record ReplyDto(Long id, String senderName, String preview) {}
     public record ReactionDto(String emoji, List<Long> userIds) {}
     public record ChatMessageDto(Long id, Long courseId, Long senderId, String senderName,
                                  String content, Instant createdAt, Instant editedAt, boolean deleted,
-                                 ReplyDto replyTo, List<ReactionDto> reactions) {}
+                                 ReplyDto replyTo, List<ReactionDto> reactions, List<AttachmentDto> attachments) {}
     /** type: CREATED | UPDATED (edición, borrado o reacciones). */
     public record ChatEvent(String type, ChatMessageDto message) {}
     public record EditMessageRequest(@NotBlank @Size(max = 2000) String content) {}

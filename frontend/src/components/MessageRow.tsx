@@ -3,6 +3,7 @@ import { Avatar } from './ui'
 
 export interface MessageRowProps {
   author: string
+  authorId?: number
   time: string
   /** Mensaje agrupado con el anterior (mismo autor): sin avatar ni cabecera. */
   grouped?: boolean
@@ -16,10 +17,10 @@ export interface MessageRowProps {
 }
 
 /** Fila de mensaje estilo workspace: avatar, nombre, hora, texto, reacciones y acciones al pasar el ratón. */
-export default function MessageRow({ author, time, grouped, online, quote, children, reactions, actions, deleted, highlight }: MessageRowProps) {
+export default function MessageRow({ author, authorId, time, grouped, online, quote, children, reactions, actions, deleted, highlight }: MessageRowProps) {
   return (
     <div className={`m-row${grouped ? ' grouped' : ''}`} style={highlight ? { background: 'var(--accent-soft)' } : undefined}>
-      <div className="m-av">{!grouped && <Avatar name={author} size="lg" presence={online ? 'online' : undefined} />}</div>
+      <div className="m-av">{!grouped && <Avatar name={author} userId={authorId} size="lg" presence={online ? 'online' : undefined} />}</div>
       <div style={{ minWidth: 0 }}>
         {!grouped && <div className="m-head"><strong>{author}</strong><small>{time}</small></div>}
         {quote && <div className="m-quote"><strong style={{ fontWeight: 700 }}>{quote.author}</strong> {quote.preview}</div>}

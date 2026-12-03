@@ -122,8 +122,12 @@ public class AttachmentService {
 
     /** Guarda una imagen (portada). Se comprueba la extensión Y los primeros bytes del archivo, no solo lo que declara el cliente. */
     public StoredImage storeImage(MultipartFile file) {
+        return storeImage(file, MAX_IMAGE_BYTES);
+    }
+
+    public StoredImage storeImage(MultipartFile file, long maxBytes) {
         if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "La imagen está vacía");
-        if (file.getSize() > MAX_IMAGE_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "La imagen supera los 5 MB");
+        if (file.getSize() > maxBytes) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "La imagen supera los %d MB".formatted(maxBytes / (1024 * 1024)));
         String ext = extension(cleanName(file.getOriginalFilename()));
         String type = IMAGE_TYPES.get(ext);
         if (type == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Formato no permitido: usa PNG, JPG, GIF o WebP");
@@ -198,6 +202,10 @@ public class AttachmentService {
 
     public Map<Long, List<AttachmentDto>> forAssignments(Collection<Long> ids) {
         return ids.isEmpty() ? Map.of() : group(repo.findByAssignmentIdIn(ids), a -> a.getAssignment().getId());
+    }
+
+    public Map<Long, List<AttachmentDto>> forMessages(Collection<Long> ids) {
+        return ids.isEmpty() ? Map.of() : group(repo.findByMessageIdIn(ids), a -> a.getMessage().getId());
     }
 
     public Map<Long, List<AttachmentDto>> forSubmissions(Collection<Long> ids) {

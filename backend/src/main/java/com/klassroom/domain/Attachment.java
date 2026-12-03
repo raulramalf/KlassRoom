@@ -45,10 +45,23 @@ public class Attachment {
     @ManyToOne
     private Submission submission;
 
-    /** Archivo de la biblioteca del curso: lo sube el profesor y lo ven todos los miembros. */
+    @ManyToOne
+    private ChatMessage message;
+
+    /** Archivo de la biblioteca del curso: lo ven todos los miembros una vez aprobado. */
     @Column(nullable = false, columnDefinition = "boolean default false")
     private boolean library = false;
 
-    /** "Enlazado" = ya no es un borrador del autor (publicación, tarea, entrega o biblioteca). */
-    public boolean isLinked() { return library || post != null || assignment != null || submission != null; }
+    /** Solo biblioteca: los archivos que propone un alumno nacen sin aprobar (los ven él y el profesor). */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean approved = true;
+
+    /** Solo biblioteca: carpeta que lo contiene (nulo = raíz). */
+    @ManyToOne
+    private LibraryFolder folder;
+
+    /** "Enlazado" = ya no es un borrador del autor (publicación, tarea, entrega, mensaje de chat o biblioteca). */
+    public boolean isLinked() { return library || post != null || assignment != null || submission != null || message != null; }
+
+    public boolean isPendingApproval() { return library && !approved; }
 }

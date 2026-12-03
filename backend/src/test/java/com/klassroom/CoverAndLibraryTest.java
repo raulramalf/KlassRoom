@@ -107,8 +107,10 @@ class CoverAndLibraryTest {
         call(get(lib), student, null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
         call(get(lib), outsider, null).andExpect(status().isNotFound());
 
-        // Solo el profesor sube, y solo tipos permitidos
-        upload(lib, student, "a.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isForbidden());
+        // Un alumno solo puede PROPONER (queda pendiente de aprobar, no lo ve el resto) y solo cuando el curso lo permite
+        int proposal = JsonPath.read(upload(lib, student, "a.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.approved").value(false)).andReturn().getResponse().getContentAsString(), "$.id");
+        call(delete("/api/files/" + proposal), student, null).andExpect(status().isNoContent());   // la retira antes de seguir
         upload(lib, outsider, "a.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isNotFound());
         upload(lib, teacher, "x.html", "text/html", "<script>".getBytes()).andExpect(status().isBadRequest());
         upload(lib, teacher, "x.exe", "application/octet-stream", "MZ".getBytes()).andExpect(status().isBadRequest());
@@ -138,5 +140,100 @@ class CoverAndLibraryTest {
         call(delete("/api/files/" + id1), teacher, null).andExpect(status().isNoContent());
         call(get(lib), student, null).andExpect(jsonPath("$.length()").value(1));
         call(get("/api/files/" + id1), student, null).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void foldersStudentProposalsAndApproval() throws Exception {
+        String teacher = register("Profe Carpetas", "fo-t@test.dev", "TEACHER");
+        String student = register("Alumno Carpetas", "fo-s@test.dev", "STUDENT");
+        String student2 = register("Alumna Carpetas", "fo-s2@test.dev", "STUDENT");
+        String outsider = register("Fuera Carpetas", "fo-o@test.dev", "STUDENT");
+        String course = json(post("/api/courses"), teacher, "{\"title\":\"Química\"}");
+        int cid = JsonPath.read(course, "$.id");
+        String code = JsonPath.read(course, "$.joinCode");
+        call(post("/api/courses/join"), student, "{\"joinCode\":\"" + code + "\"}").andExpect(status().isOk());
+        call(post("/api/courses/join"), student2, "{\"joinCode\":\"" + code + "\"}").andExpect(status().isOk());
+        call(get("/api/courses/" + cid), student, null).andExpect(jsonPath("$.studentUploads").value(true));
+        String lib = "/api/courses/" + cid + "/library";
+
+        // ---- Carpetas: solo el profesor, nombres únicos por nivel, hasta 3 niveles ----
+        call(post(lib + "/folders"), student, "{\"name\":\"Mía\"}").andExpect(status().isForbidden());
+        call(post(lib + "/folders"), outsider, "{\"name\":\"Mía\"}").andExpect(status().isNotFound());
+        call(post(lib + "/folders"), teacher, "{\"name\":\"  \"}").andExpect(status().isBadRequest());
+        call(post(lib + "/folders"), teacher, "{\"name\":\"a/b\"}").andExpect(status().isBadRequest());
+        int f1 = JsonPath.read(json(post(lib + "/folders"), teacher, "{\"name\":\"Tema 1\"}"), "$.id");
+        call(post(lib + "/folders"), teacher, "{\"name\":\"tema 1\"}").andExpect(status().isConflict());           // sin distinguir mayúsculas
+        int f2 = JsonPath.read(json(post(lib + "/folders"), teacher, "{\"name\":\"Ejercicios\",\"parentId\":" + f1 + "}"), "$.id");
+        call(post(lib + "/folders"), teacher, "{\"name\":\"Ejercicios\",\"parentId\":" + f1 + "}").andExpect(status().isConflict());
+        int f3 = JsonPath.read(json(post(lib + "/folders"), teacher, "{\"name\":\"Soluciones\",\"parentId\":" + f2 + "}"), "$.id");
+        call(post(lib + "/folders"), teacher, "{\"name\":\"Demasiado hondo\",\"parentId\":" + f3 + "}").andExpect(status().isBadRequest());
+        call(get(lib + "/folders"), student, null).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(3));
+        call(get(lib + "/folders"), outsider, null).andExpect(status().isNotFound());
+        call(put("/api/library/folders/" + f1), student, "{\"name\":\"X\"}").andExpect(status().isForbidden());
+        call(put("/api/library/folders/" + f1), teacher, "{\"name\":\"Unidad 1\"}").andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Unidad 1"));
+        call(put("/api/library/folders/" + f2), teacher, "{\"name\":\"Ejercicios\"}").andExpect(status().isOk());           // renombrar a su propio nombre no choca consigo misma
+
+        // ---- Archivo del profesor directo a una carpeta; moverlo; no se borra una carpeta con contenido ----
+        String t1 = upload(lib + "?folderId=" + f2, teacher, "hoja.pdf", "application/pdf", "%PDF-1.4 hoja".getBytes()).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.folderId").value(f2)).andExpect(jsonPath("$.approved").value(true)).andReturn().getResponse().getContentAsString();
+        int tid = JsonPath.read(t1, "$.id");
+        upload(lib + "?folderId=99999", teacher, "x.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isBadRequest());
+        call(delete("/api/library/folders/" + f2), teacher, null).andExpect(status().isConflict());   // tiene archivo y subcarpeta
+        call(delete("/api/library/folders/" + f1), teacher, null).andExpect(status().isConflict());   // tiene subcarpeta
+        call(put("/api/files/" + tid + "/folder"), student, "{\"folderId\":" + f3 + "}").andExpect(status().isForbidden());
+        call(put("/api/files/" + tid + "/folder"), teacher, "{\"folderId\":" + f3 + "}").andExpect(status().isOk()).andExpect(jsonPath("$.folderId").value(f3));
+        call(put("/api/files/" + tid + "/folder"), teacher, "{\"folderId\":null}").andExpect(status().isOk()).andExpect(jsonPath("$.folderId").doesNotExist());
+        call(delete("/api/library/folders/" + f3), teacher, null).andExpect(status().isNoContent());
+        call(delete("/api/library/folders/" + f2), teacher, null).andExpect(status().isNoContent());
+        call(delete("/api/library/folders/" + f1), teacher, null).andExpect(status().isNoContent());
+        // otra carpeta de otro curso no vale
+        String other = json(post("/api/courses"), teacher, "{\"title\":\"Otro\"}");
+        int ocid = JsonPath.read(other, "$.id");
+        int foreign = JsonPath.read(json(post("/api/courses/" + ocid + "/library/folders"), teacher, "{\"name\":\"Ajena\"}"), "$.id");
+        upload(lib + "?folderId=" + foreign, teacher, "x.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isBadRequest());
+
+        // ---- Propuestas de alumnos: pendientes, visibles solo para su autor y el profesor ----
+        String p1 = upload(lib, student, "propuesta.pdf", "application/pdf", "%PDF-1.4 mio".getBytes()).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.approved").value(false)).andReturn().getResponse().getContentAsString();
+        int pid = JsonPath.read(p1, "$.id");
+        call(get(lib), student, null).andExpect(jsonPath("$[?(@.id == " + pid + ")].approved").value(false));
+        call(get(lib), teacher, null).andExpect(jsonPath("$[?(@.id == " + pid + ")]").isNotEmpty());
+        call(get(lib), student2, null).andExpect(jsonPath("$[?(@.id == " + pid + ")]").isEmpty());
+        call(get("/api/files/" + pid), student2, null).andExpect(status().isNotFound());
+        call(get("/api/files/" + pid), student, null).andExpect(status().isOk());
+        call(get("/api/files/" + pid), teacher, null).andExpect(status().isOk());
+        call(get("/api/notifications"), teacher, null).andExpect(jsonPath("$.items[?(@.title == 'Archivo pendiente de aprobar')]").isNotEmpty());
+        call(get("/api/notifications"), student2, null).andExpect(jsonPath("$.items[?(@.body == 'propuesta.pdf')]").isEmpty());
+        // solo el profesor aprueba
+        call(post("/api/files/" + pid + "/approve"), student, null).andExpect(status().isForbidden());
+        call(post("/api/files/" + pid + "/approve"), student2, null).andExpect(status().isForbidden());
+        call(post("/api/files/" + pid + "/approve"), teacher, null).andExpect(status().isOk()).andExpect(jsonPath("$.approved").value(true));
+        call(get(lib), student2, null).andExpect(jsonPath("$[?(@.id == " + pid + ")]").isNotEmpty());
+        call(get("/api/files/" + pid), student2, null).andExpect(status().isOk());
+        call(get("/api/notifications"), student, null).andExpect(jsonPath("$.items[?(@.title == 'Tu archivo fue aprobado')]").isNotEmpty());
+        call(get("/api/notifications"), student2, null).andExpect(jsonPath("$.items[?(@.body == 'propuesta.pdf')]").isNotEmpty());
+        // ya aprobada, el alumno no puede borrarla; el profesor sí
+        call(delete("/api/files/" + pid), student, null).andExpect(status().isForbidden());
+
+        // ---- Rechazo: el alumno puede retirar la suya pendiente; el profesor rechaza (borra) y se le avisa ----
+        int q1 = JsonPath.read(upload(lib, student, "retirada.pdf", "application/pdf", "%PDF-1.4 r".getBytes()).andReturn().getResponse().getContentAsString(), "$.id");
+        call(delete("/api/files/" + q1), student2, null).andExpect(status().isForbidden());
+        call(delete("/api/files/" + q1), student, null).andExpect(status().isNoContent());
+        int q2 = JsonPath.read(upload(lib, student, "rechazada.pdf", "application/pdf", "%PDF-1.4 x".getBytes()).andReturn().getResponse().getContentAsString(), "$.id");
+        call(delete("/api/files/" + q2), teacher, null).andExpect(status().isNoContent());
+        call(get("/api/notifications"), student, null).andExpect(jsonPath("$.items[?(@.title == 'Archivo no aprobado')]").isNotEmpty());
+        // el rechazo de un archivo propio del profesor no genera aviso: ya cubierto, solo se avisa al alumno
+        call(get(lib), student, null).andExpect(jsonPath("$[?(@.id == " + q2 + ")]").isEmpty());
+
+        // ---- Límite de pendientes por alumno y opción para desactivar las subidas ----
+        for (int i = 0; i < 10; i++) upload(lib, student2, "p" + i + ".pdf", "application/pdf", ("%PDF-1.4 " + i).getBytes()).andExpect(status().isCreated());
+        upload(lib, student2, "p10.pdf", "application/pdf", "%PDF-1.4 10".getBytes()).andExpect(status().isTooManyRequests());
+        call(put("/api/courses/" + cid), teacher, "{\"title\":\"Química\",\"studentUploads\":false}").andExpect(status().isOk()).andExpect(jsonPath("$.studentUploads").value(false));
+        upload(lib, student, "otra.pdf", "application/pdf", "%PDF-1.4 o".getBytes()).andExpect(status().isForbidden());
+        upload(lib, teacher, "del-profe.pdf", "application/pdf", "%PDF-1.4 p".getBytes()).andExpect(status().isCreated());   // el profesor sigue pudiendo
+        call(put("/api/courses/" + cid), teacher, "{\"title\":\"Química\"}").andExpect(jsonPath("$.studentUploads").value(false));   // sin el campo, no cambia
+        upload(lib, outsider, "x.pdf", "application/pdf", "%PDF-1.4".getBytes()).andExpect(status().isNotFound());
+        // las propuestas no se pueden reutilizar como adjunto de una publicación
+        call(post("/api/courses/" + cid + "/stream"), teacher, "{\"type\":\"MATERIAL\",\"title\":\"X\",\"content\":\"y\",\"attachmentIds\":[" + pid + "]}").andExpect(status().isBadRequest());
     }
 }

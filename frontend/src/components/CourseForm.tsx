@@ -15,6 +15,7 @@ export default function CourseForm({ course, onClose, onSaved }: { course?: Cour
   const [section, setSection] = useState(course?.section ?? '')
   const [description, setDescription] = useState(course?.description ?? '')
   const [color, setColor] = useState(course?.color ?? COURSE_COLORS[0]!)
+  const [studentUploads, setStudentUploads] = useState(course?.studentUploads ?? true)
   const { busy, error, run } = useAction()
   const toast = useToast()
 
@@ -39,7 +40,7 @@ export default function CourseForm({ course, onClose, onSaved }: { course?: Cour
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
-    const body = { title, description, color, section }
+    const body = { title, description, color, section, studentUploads }
     const result = await run(async () => {
       let c = await (course ? api.updateCourse(course.id, body) : api.createCourse(body))
       try {
@@ -81,6 +82,10 @@ export default function CourseForm({ course, onClose, onSaved }: { course?: Cour
             ))}
           </div>
         </div>
+        <label className="check">
+          <input type="checkbox" checked={studentUploads} onChange={e => setStudentUploads(e.target.checked)} />
+          <span>Permitir que los alumnos propongan archivos a la biblioteca<br /><span className="faint" style={{ fontWeight: 400 }}>Tú los apruebas antes de que los vea el resto del curso.</span></span>
+        </label>
         <ErrorText error={error} />
         <div className="row between"><span /><div className="row"><button type="button" onClick={onClose}>Cancelar</button><button className="primary" disabled={busy}>{course ? 'Guardar' : 'Crear curso'}</button></div></div>
       </form>

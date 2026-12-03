@@ -40,6 +40,10 @@ public class Course {
     @Column(length = 200)
     private String meetingUrl;
 
+    /** Si los alumnos pueden proponer archivos a la biblioteca (el profesor los aprueba antes de que los vea el resto). */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean studentUploads = true;
+
     /** Imagen de portada: nombre en disco (UUID) y tipo servido. Nulos si el curso no tiene portada. */
     @Column(length = 64)
     private String coverName;

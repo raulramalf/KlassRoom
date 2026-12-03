@@ -14,5 +14,9 @@ public interface AttachmentRepository extends JpaRepository<Attachment, Long> {
     List<Attachment> findBySubmissionId(Long id);
     long countByCourseIdAndUploaderIdAndLibraryFalseAndPostIsNullAndAssignmentIsNullAndSubmissionIsNull(Long courseId, Long uploaderId);
     List<Attachment> findByCourseIdAndLibraryTrueOrderByCreatedAtDesc(Long courseId);
+    List<Attachment> findByMessageIdIn(Collection<Long> ids);
+    List<Attachment> findByMessageId(Long id);
+    long countByFolderId(Long folderId);
+    long countByCourseIdAndUploaderIdAndLibraryTrueAndApprovedFalse(Long courseId, Long uploaderId);
     long countByCourseIdAndLibraryTrue(Long courseId);
 }

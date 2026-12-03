@@ -3,6 +3,7 @@ package com.klassroom.service;
 import com.klassroom.domain.ChatMessage;
 import com.klassroom.domain.Course;
 import com.klassroom.domain.MessageReaction;
+import com.klassroom.repo.AttachmentRepository;
 import com.klassroom.repo.ChatMessageRepository;
 import com.klassroom.repo.MessageReactionRepository;
 import com.klassroom.repo.UserRepository;
@@ -29,14 +30,21 @@ public class ChatService {
     private final UserRepository users;
     private final CourseAccess access;
     private final SimpMessagingTemplate template;
+    private final AttachmentService files;
+    private final AttachmentRepository attachments;
+
+    /** Máximo de archivos o imágenes por mensaje. */
+    static final int MAX_ATTACHMENTS = 4;
 
     public ChatService(ChatMessageRepository messages, MessageReactionRepository reactions, UserRepository users,
-                       CourseAccess access, SimpMessagingTemplate template) {
+                       CourseAccess access, SimpMessagingTemplate template, AttachmentService files, AttachmentRepository attachments) {
         this.messages = messages;
         this.reactions = reactions;
         this.users = users;
         this.access = access;
         this.template = template;
+        this.files = files;
+        this.attachments = attachments;
     }
 
     @Transactional(readOnly = true)
@@ -47,23 +55,31 @@ public class ChatService {
         Map<Long, List<MessageReaction>> rx = latest.isEmpty() ? Map.of()
             : reactions.findByMessageIdIn(latest.stream().map(ChatMessage::getId).toList()).stream()
                 .collect(Collectors.groupingBy(r -> r.getMessage().getId()));
-        return latest.stream().map(m -> dto(m, rx.getOrDefault(m.getId(), List.of()))).toList();
+        Map<Long, List<AttachmentDto>> att = files.forMessages(latest.stream().map(ChatMessage::getId).toList());
+        return latest.stream().map(m -> dto(m, rx.getOrDefault(m.getId(), List.of()), att.getOrDefault(m.getId(), List.of()))).toList();
     }
 
     @Transactional
-    public ChatMessageDto post(Long courseId, UserPrincipal user, String content, Long replyToId) {
+    public ChatMessageDto post(Long courseId, UserPrincipal user, String content, Long replyToId, List<Long> attachmentIds) {
         Course course = access.requireMember(courseId, user);
+        String text = content == null ? "" : content.strip();
+        List<Long> ids = attachmentIds == null ? List.of() : attachmentIds;
+        if (text.isEmpty() && ids.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "El mensaje está vacío");
+        if (ids.size() > MAX_ATTACHMENTS) throw new ApiException(HttpStatus.BAD_REQUEST, "Máximo %d archivos por mensaje".formatted(MAX_ATTACHMENTS));
         ChatMessage m = new ChatMessage();
         m.setCourse(course);
         m.setSender(users.getReferenceById(user.id()));
-        m.setContent(content.strip());
+        m.setContent(text);
         if (replyToId != null) {
             ChatMessage parent = messages.findById(replyToId)
                 .filter(p -> p.getCourse().getId().equals(courseId))
                 .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "El mensaje al que respondes no existe"));
             m.setReplyTo(parent);
         }
-        ChatMessageDto out = dto(messages.save(m), List.of());
+        ChatMessage saved = messages.save(m);
+        // Los archivos subidos antes (pendientes, del propio usuario y de este curso) pasan a ser del mensaje.
+        List<AttachmentDto> atts = files.link(ids, course, user, a -> a.setMessage(saved)).stream().map(AttachmentService::toDto).toList();
+        ChatMessageDto out = dto(saved, List.of(), atts);
         publish("CREATED", out);
         return out;
     }
@@ -86,6 +102,8 @@ public class ChatService {
         if (!owner && !teacher) throw new ApiException(HttpStatus.FORBIDDEN, "No puedes borrar este mensaje");
         m.setDeleted(true);
         m.setContent("");
+        // Un mensaje borrado no debe conservar sus archivos en el disco.
+        attachments.findByMessageId(m.getId()).forEach(files::delete);
         return changed(m);
     }
 
@@ -113,7 +131,8 @@ public class ChatService {
     }
 
     private ChatMessageDto changed(ChatMessage m) {
-        ChatMessageDto out = dto(messages.save(m), reactions.findByMessageId(m.getId()));
+        ChatMessage saved = messages.save(m);
+        ChatMessageDto out = dto(saved, reactions.findByMessageId(m.getId()), files.forMessages(List.of(m.getId())).getOrDefault(m.getId(), List.of()));
         publish("UPDATED", out);
         return out;
     }
@@ -122,7 +141,7 @@ public class ChatService {
         template.convertAndSend("/topic/courses/" + m.courseId() + "/chat", new ChatEvent(type, m));
     }
 
-    private static ChatMessageDto dto(ChatMessage m, List<MessageReaction> rx) {
+    private static ChatMessageDto dto(ChatMessage m, List<MessageReaction> rx, List<AttachmentDto> atts) {
         ReplyDto reply = null;
         if (m.getReplyTo() != null) {
             ChatMessage p = m.getReplyTo();
@@ -133,6 +152,7 @@ public class ChatService {
         for (MessageReaction r : rx) byEmoji.computeIfAbsent(r.getEmoji(), k -> new ArrayList<>()).add(r.getUser().getId());
         List<ReactionDto> reactionDtos = byEmoji.entrySet().stream().map(e -> new ReactionDto(e.getKey(), e.getValue())).toList();
         return new ChatMessageDto(m.getId(), m.getCourse().getId(), m.getSender().getId(), m.getSender().getName(),
-            m.isDeleted() ? "" : m.getContent(), m.getCreatedAt(), m.getEditedAt(), m.isDeleted(), reply, reactionDtos);
+            m.isDeleted() ? "" : m.getContent(), m.getCreatedAt(), m.getEditedAt(), m.isDeleted(), reply, reactionDtos,
+            m.isDeleted() ? List.of() : atts);
     }
 }

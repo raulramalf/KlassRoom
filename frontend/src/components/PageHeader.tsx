@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { Avatar } from './ui'
 
 export interface Crumb { label: string; to?: string }
-export interface Member { name: string; online?: boolean }
+export interface Member { id?: number; name: string; online?: boolean }
 
 /** Migas de pan: ubican al usuario y permiten subir de nivel. La última es la página actual. */
 export function Crumbs({ items }: { items: Crumb[] }) {
@@ -48,7 +48,7 @@ export function ContextHeader({ crumbs, eyebrow, title, description, icon, membe
           {description && <p className="ctx-desc">{description}</p>}
           {shown.length > 0 && (
             <div className="ctx-members">
-              <span className="stack-avatars" aria-hidden="true">{shown.map(m => <Avatar key={m.name} name={m.name} size="sm" presence={m.online ? 'online' : undefined} />)}</span>
+              <span className="stack-avatars" aria-hidden="true">{shown.map(m => <Avatar key={m.name} name={m.name} userId={m.id} size="sm" presence={m.online ? 'online' : undefined} />)}</span>
               <span>{membersLabel ?? `${members!.length} miembros`}{online > 0 ? ` · ${online} en línea` : ''}</span>
             </div>
           )}

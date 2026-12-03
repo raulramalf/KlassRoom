@@ -25,6 +25,18 @@ public class User {
     @Column(nullable = false)
     private Role role;
 
+    /** Foto de perfil: nombre en disco (UUID) y tipo servido. Nulos si no hay foto. */
+    @Column(length = 64)
+    private String avatarName;
+
+    @Column(length = 100)
+    private String avatarType;
+
+    /** Cambia con cada foto nueva: el cliente lo usa para refrescar su caché. */
+    private java.time.Instant avatarUpdatedAt;
+
+    public boolean hasAvatar() { return avatarName != null; }
+
     public User(String name, String email, String passwordHash, Role role) {
         this.name = name;
         this.email = email;

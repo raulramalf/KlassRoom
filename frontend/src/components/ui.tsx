@@ -1,3 +1,5 @@
+import { useAvatars } from '../lib/avatars'
+import { useBlobUrl } from '../lib/blob'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Inbox, X } from 'lucide-react'
 import type { RiskLevel, StepStatus } from '../lib/api'
@@ -22,13 +24,17 @@ export function CourseAvatar({ title, color, size = 'md' }: { title: string; col
 }
 
 const AVATAR_COLORS = ['#2B3A9E', '#0F766E', '#6D28D9', '#BE185D', '#B45309', '#15803D', '#0E7490']
-export function Avatar({ name, size = 'md', presence }: { name: string; size?: 'sm' | 'md' | 'lg'; presence?: 'online' | 'off' }) {
+/** Persona con iniciales o, si tiene foto de perfil y la puedo ver (se indica `userId`), su foto. */
+export function Avatar({ name, size = 'md', presence, userId }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl'; presence?: 'online' | 'off'; userId?: number }) {
+  const { versions } = useAvatars()
+  const version = userId != null ? versions[userId] : undefined
+  const { url, ref } = useBlobUrl(version ? `/api/users/${userId}/avatar?v=${version}` : null, true)
   let h = 0
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
   return (
-    <span className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">
-      {initials}{presence && <span className={`pres${presence === 'off' ? ' off' : ''}`} />}
+    <span ref={ref} className={`avatar${size === 'md' ? '' : ' ' + size}`} style={{ background: AVATAR_COLORS[h % AVATAR_COLORS.length] }} aria-hidden="true">
+      {url ? <img src={url} alt="" /> : initials}{presence && <span className={`pres${presence === 'off' ? ' off' : ''}`} />}
     </span>
   )
 }

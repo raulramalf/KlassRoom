@@ -27,6 +27,13 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     @Query("select distinct e.course.teacher from Enrollment e where e.student.id = :studentId")
     List<User> teachersOfStudent(Long studentId);
 
+    /** Alumnos que comparten algún curso con el alumno dado (él incluido). */
+    @Query("select distinct e2.student from Enrollment e1, Enrollment e2 where e1.course.id = e2.course.id and e1.student.id = :me")
+    List<User> classmatesOf(Long me);
+
+    @Query("select count(e1) > 0 from Enrollment e1, Enrollment e2 where e1.course.id = e2.course.id and e1.student.id = :a and e2.student.id = :b")
+    boolean areClassmates(Long a, Long b);
+
     @Query("select e from Enrollment e where e.course.id in :ids and lower(e.student.name) like :q escape '!'")
     List<Enrollment> searchStudents(Collection<Long> ids, String q, Pageable page);
 }

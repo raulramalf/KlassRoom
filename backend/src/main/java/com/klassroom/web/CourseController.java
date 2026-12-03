@@ -74,6 +74,7 @@ public class CourseController {
         c.setJoinCode(uniqueCode());
         if (req.color() != null) c.setColor(req.color());
         c.setSection(req.section());
+        if (req.studentUploads() != null) c.setStudentUploads(req.studentUploads());
         return toDto(courses.save(c), me);
     }
 
@@ -106,6 +107,7 @@ public class CourseController {
         c.setDescription(req.description());
         if (req.color() != null) c.setColor(req.color());
         c.setSection(req.section());
+        if (req.studentUploads() != null) c.setStudentUploads(req.studentUploads());
         return toDto(courses.save(c), me);
     }
 
@@ -176,7 +178,7 @@ public class CourseController {
         return new CourseDto(c.getId(), c.getTitle(), c.getDescription(), c.getTeacher().getName(),
             owner ? c.getJoinCode() : null, enrollments.countByCourseId(c.getId()),
             c.getColor(), c.getSection(), c.isArchived(),
-            c.hasCover() && c.getCoverUpdatedAt() != null ? c.getCoverUpdatedAt().toEpochMilli() : null);
+            c.hasCover() && c.getCoverUpdatedAt() != null ? c.getCoverUpdatedAt().toEpochMilli() : null, c.isStudentUploads());
     }
 
     private String uniqueCode() {

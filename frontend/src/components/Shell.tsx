@@ -4,6 +4,7 @@ import { ChevronRight, WifiOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useSessionConnection } from '../lib/chat'
+import { AvatarsProvider } from '../lib/avatars'
 import { RightPanelProvider, useRightPanel } from '../lib/rightPanel'
 import { useSidebarState } from '../lib/shellState'
 import { useWorkspaceData } from '../lib/workspace'
@@ -73,5 +74,5 @@ function AppShell() {
 }
 
 export default function Shell() {
-  return <RightPanelProvider><NewCourseProvider><AppShell /></NewCourseProvider></RightPanelProvider>
+  return <AvatarsProvider><RightPanelProvider><NewCourseProvider><AppShell /></NewCourseProvider></RightPanelProvider></AvatarsProvider>
 }

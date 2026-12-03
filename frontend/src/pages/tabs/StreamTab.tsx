@@ -71,7 +71,7 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
   return (
     <article className={`card post${p.type === 'MATERIAL' ? ' material' : ''}`}>
       <div className="post-head">
-        <Avatar name={p.authorName} size="lg" />
+        <Avatar name={p.authorName} userId={p.authorId} size="lg" />
         <div className="who grow"><strong>{p.authorName}</strong><div className="faint" style={{ fontSize: 12 }}>{timeAgo(p.createdAt)}</div></div>
         <span className={`badge ${p.type === 'MATERIAL' ? 'brand' : ''}`}>{p.type === 'MATERIAL' ? 'Material' : 'Anuncio'}</span>
         {teacher && <button className="ghost icon small danger" onClick={del} aria-label="Eliminar publicación"><Trash2 size={15} /></button>}
@@ -84,13 +84,13 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
       <div className="comments">
         {p.comments.map(c => (
           <div key={c.id} className="comment">
-            <Avatar name={c.authorName} size="sm" />
+            <Avatar name={c.authorName} userId={c.authorId} size="sm" />
             <div className="bubble"><strong style={{ fontWeight: 500 }}>{c.authorName}</strong><small>{timeAgo(c.createdAt)}</small><div className="post-body">{c.content}</div></div>
             {(teacher || c.authorId === user?.id) && <button className="ghost icon small" aria-label="Eliminar comentario" onClick={async () => { await api.deleteComment(c.id); onChange() }}><X size={14} /></button>}
           </div>
         ))}
         <form className="row nowrap" onSubmit={send}>
-          {user && <Avatar name={user.name} size="sm" />}
+          {user && <Avatar name={user.name} userId={user.id} size="sm" />}
           <input value={text} onChange={e => setText(e.target.value)} placeholder="Añade un comentario…" maxLength={1000} aria-label="Comentario" />
           <button disabled={busy || !text.trim()}>Enviar</button>
         </form>

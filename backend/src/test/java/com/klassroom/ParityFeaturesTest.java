@@ -125,8 +125,8 @@ class ParityFeaturesTest {
         // ================= CHAT: respuestas, edición, borrado y reacciones =================
         UserPrincipal studentP = new UserPrincipal(Long.parseLong(s1[1]), "p1@test.dev", "Alumna Uno", Role.STUDENT);
         UserPrincipal teacherP = new UserPrincipal(Long.parseLong(t[1]), "pt@test.dev", "Profe Archivos", Role.TEACHER);
-        var m1 = chat.post((long) cid, studentP, "Primera pregunta", null);
-        var m2 = chat.post((long) cid, teacherP, "Respuesta", m1.id());
+        var m1 = chat.post((long) cid, studentP, "Primera pregunta", null, null);
+        var m2 = chat.post((long) cid, teacherP, "Respuesta", m1.id(), null);
         assertThat(m2.replyTo().preview()).isEqualTo("Primera pregunta");
         call(put("/api/messages/" + m1.id()), teacher, "{\"content\":\"hackeado\"}").andExpect(status().isForbidden());
         call(put("/api/messages/" + m1.id()), student, "{\"content\":\"Primera pregunta (editada)\"}")

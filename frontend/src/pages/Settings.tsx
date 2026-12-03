@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react'
-import { Bell, Contrast, Monitor, Moon, Sun } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import { Bell, Camera, Contrast, Monitor, Moon, Sun, Trash2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { useAvatars } from '../lib/avatars'
+import { squareThumbnail } from '../lib/image'
 import { desktopNotificationsPref, setDesktopNotifications } from '../lib/prefs'
 import { useTheme, type Density, type ThemeMode } from '../lib/theme'
 import { setMotion, useMotion, type MotionMode } from '../lib/motion'
@@ -32,6 +34,10 @@ export default function SettingsPage() {
   const { mode, setMode, density, setDensity } = useTheme()
   const { motion } = useMotion()
   const toast = useToast()
+  const { versions, refresh: refreshAvatars } = useAvatars()
+  const photoInput = useRef<HTMLInputElement>(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
+  const hasPhoto = !!user && !!versions[user.id]
   const [name, setName] = useState(user?.name ?? '')
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -40,6 +46,20 @@ export default function SettingsPage() {
   const [desktop, setDesktop] = useState(desktopNotificationsPref())
   const supported = typeof Notification !== 'undefined'
 
+  const choosePhoto = async (file: File | undefined) => {
+    if (!file) return
+    if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) { toast('Usa una imagen PNG, JPG, GIF o WebP', 'error'); return }
+    setPhotoBusy(true)
+    try {
+      await api.uploadAvatar(await squareThumbnail(file))
+      refreshAvatars()
+      toast('Foto de perfil actualizada')
+    } catch (e) { toast(e instanceof Error ? e.message : 'No se pudo subir la foto', 'error') } finally { setPhotoBusy(false) }
+  }
+  const removePhoto = async () => {
+    setPhotoBusy(true)
+    try { await api.removeAvatar(); refreshAvatars(); toast('Foto de perfil quitada') } catch (e) { toast(e instanceof Error ? e.message : 'No se pudo quitar la foto', 'error') } finally { setPhotoBusy(false) }
+  }
   const saveProfile = async (e: FormEvent) => {
     e.preventDefault()
     const r = await profile.run(() => api.updateProfile(name))
@@ -66,7 +86,18 @@ export default function SettingsPage() {
 
       <form className="card stack" onSubmit={saveProfile}>
         <h2>Perfil</h2>
-        <div className="row"><Avatar name={user?.name ?? ''} size="lg" /><div><strong>{user?.email}</strong><div className="faint">{user?.role === 'TEACHER' ? 'Profesor' : 'Alumno'}</div></div></div>
+        <div className="row" style={{ gap: 16, flexWrap: 'nowrap' }}>
+          <Avatar name={user?.name ?? ''} userId={user?.id} size="xl" />
+          <div className="stack" style={{ gap: 6 }}>
+            <div><strong>{user?.email}</strong><div className="faint">{user?.role === 'TEACHER' ? 'Profesor' : 'Alumno'}</div></div>
+            <div className="row">
+              <input ref={photoInput} type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden onChange={e => { void choosePhoto(e.target.files?.[0]); e.target.value = '' }} />
+              <button type="button" className="small" onClick={() => photoInput.current?.click()} disabled={photoBusy}><Camera size={14} aria-hidden="true" />{photoBusy ? 'Subiendo…' : hasPhoto ? 'Cambiar foto' : 'Subir foto'}</button>
+              {hasPhoto && <button type="button" className="small danger" onClick={removePhoto} disabled={photoBusy}><Trash2 size={14} aria-hidden="true" />Quitar foto</button>}
+            </div>
+            <span className="faint" style={{ fontSize: 12.5 }}>Se recorta en cuadrado y se reduce. La ven tus profesores o alumnos y compañeros de curso.</span>
+          </div>
+        </div>
         <label>Nombre<input value={name} onChange={e => setName(e.target.value)} required maxLength={100} /></label>
         <ErrorText error={profile.error} />
         <div><button className="primary" disabled={profile.busy || !name.trim() || name === user?.name}>Guardar nombre</button></div>

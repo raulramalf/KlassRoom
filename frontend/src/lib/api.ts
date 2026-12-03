@@ -7,6 +7,8 @@ export interface Course {
   color: string; section: string | null; archived: boolean
   /** Cambia con cada portada nueva; null si el curso no tiene imagen. */
   coverVersion: number | null
+  /** Si los alumnos pueden proponer archivos a la biblioteca (el profesor los aprueba). */
+  studentUploads: boolean
 }
 export type StepStatus = 'MASTERED' | 'IN_PROGRESS' | 'UNLOCKED' | 'LOCKED'
 export interface PathStep {
@@ -34,6 +36,7 @@ export interface ChatMessage {
   id: number; courseId: number; senderId: number; senderName: string; content: string; createdAt: string
   editedAt: string | null; deleted: boolean; replyTo: { id: number; senderName: string; preview: string } | null
   reactions: Reaction[]
+  attachments: Attachment[]
 }
 export interface ChatEvent { type: 'CREATED' | 'UPDATED'; message: ChatMessage }
 export interface Dm { id: number; senderId: number; recipientId: number; content: string; createdAt: string }
@@ -52,7 +55,14 @@ const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 // Navegador en dev: vacío (proxy de Vite). Vercel: URL del backend. App de escritorio sin URL: backend local.
 export type PostType = 'ANNOUNCEMENT' | 'MATERIAL'
 export interface Comment { id: number; authorId: number; authorName: string; content: string; createdAt: string }
-export interface LibraryFile { id: number; name: string; size: number; contentType: string; uploaderName: string; createdAt: string }
+export interface LibraryFile {
+  id: number; name: string; size: number; contentType: string; uploaderId: number; uploaderName: string; createdAt: string
+  /** null = raíz. */
+  folderId: number | null
+  /** false = propuesto por un alumno y pendiente de aprobar. */
+  approved: boolean
+}
+export interface LibraryFolder { id: number; parentId: number | null; name: string }
 export interface Attachment { id: number; name: string; size: number; contentType: string; uploaderId: number }
 export interface Post {
   id: number; type: PostType; title: string | null; content: string; linkUrl: string | null
@@ -138,9 +148,9 @@ export const api = {
   me: () => request<User>('GET', '/api/me'),
   courses: (archived = false) => request<Course[]>('GET', `/api/courses?archived=${archived}`),
   course: (id: number) => request<Course>('GET', `/api/courses/${id}`),
-  createCourse: (c: { title: string; description: string; color: string; section: string }) =>
+  createCourse: (c: { title: string; description: string; color: string; section: string; studentUploads?: boolean }) =>
     request<Course>('POST', '/api/courses', c),
-  updateCourse: (id: number, c: { title: string; description: string; color: string; section: string }) =>
+  updateCourse: (id: number, c: { title: string; description: string; color: string; section: string; studentUploads?: boolean }) =>
     request<Course>('PUT', `/api/courses/${id}`, c),
   archiveCourse: (id: number, value: boolean) => request<Course>('POST', `/api/courses/${id}/archive?value=${value}`),
   leaveCourse: (id: number) => request<void>('DELETE', `/api/courses/${id}/membership`),
@@ -199,6 +209,19 @@ export const api = {
     return request<{ coverVersion: number }>('POST', `/api/courses/${courseId}/cover`, form)
   },
   removeCover: (courseId: number) => request<void>('DELETE', `/api/courses/${courseId}/cover`),
+  libraryFolders: (courseId: number) => request<LibraryFolder[]>('GET', `/api/courses/${courseId}/library/folders`),
+  createFolder: (courseId: number, name: string, parentId: number | null) => request<LibraryFolder>('POST', `/api/courses/${courseId}/library/folders`, { name, parentId }),
+  renameFolder: (id: number, name: string) => request<LibraryFolder>('PUT', `/api/library/folders/${id}`, { name }),
+  deleteFolder: (id: number) => request<void>('DELETE', `/api/library/folders/${id}`),
+  moveFile: (id: number, folderId: number | null) => request<LibraryFile>('PUT', `/api/files/${id}/folder`, { folderId }),
+  approveFile: (id: number) => request<LibraryFile>('POST', `/api/files/${id}/approve`),
+  avatars: () => request<Record<number, number>>('GET', '/api/avatars'),
+  uploadAvatar: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ avatarVersion: number }>('POST', '/api/me/avatar', form)
+  },
+  removeAvatar: () => request<void>('DELETE', '/api/me/avatar'),
   dmConversations: () => request<Conversation[]>('GET', '/api/dm/conversations'),
   dmUnread: () => request<{ count: number }>('GET', '/api/dm/unread'),
   dmThread: (userId: number) => request<Dm[]>('GET', `/api/dm/${userId}`),
@@ -235,11 +258,11 @@ export async function downloadFile(id: number, name: string): Promise<void> {
  * Sube un archivo a la biblioteca del curso con progreso real (fetch no informa del envío; XMLHttpRequest sí).
  * Devuelve la ficha del archivo o lanza un error con el mensaje del servidor.
  */
-export function uploadLibraryFile(courseId: number, file: File, onProgress: (fraction: number) => void): Promise<LibraryFile> {
+export function uploadLibraryFile(courseId: number, file: File, onProgress: (fraction: number) => void, folderId: number | null = null): Promise<LibraryFile> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     const token = tokenStore.get()
-    xhr.open('POST', `${API_BASE}/api/courses/${courseId}/library`)
+    xhr.open('POST', `${API_BASE}/api/courses/${courseId}/library${folderId != null ? `?folderId=${folderId}` : ''}`)
     if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
     xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
     xhr.onerror = () => reject(new ApiError(0, 'Sin conexión con el servidor'))

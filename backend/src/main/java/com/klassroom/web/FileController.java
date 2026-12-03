@@ -7,6 +7,7 @@ import com.klassroom.security.CurrentUser;
 import com.klassroom.security.UserPrincipal;
 import com.klassroom.service.AttachmentService;
 import com.klassroom.service.CourseAccess;
+import com.klassroom.service.NotificationService;
 import com.klassroom.web.dto.Dtos.AttachmentDto;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -26,11 +27,13 @@ public class FileController {
     private final AttachmentRepository repo;
     private final AttachmentService files;
     private final CourseAccess access;
+    private final NotificationService notifications;
 
-    public FileController(AttachmentRepository repo, AttachmentService files, CourseAccess access) {
+    public FileController(AttachmentRepository repo, AttachmentService files, CourseAccess access, NotificationService notifications) {
         this.repo = repo;
         this.files = files;
         this.access = access;
+        this.notifications = notifications;
     }
 
     /** Sube un archivo al curso. Queda pendiente hasta enlazarlo a una publicación, tarea o entrega. */
@@ -56,6 +59,9 @@ public class FileController {
             if (!teacher && !a.getSubmission().getStudent().getId().equals(me.id())) {
                 throw new ApiException(HttpStatus.NOT_FOUND, "Archivo no encontrado");
             }
+        } else if (a.isPendingApproval()) {
+            // Archivo propuesto por un alumno y aún sin aprobar: solo él y el profesor.
+            if (!teacher && !a.getUploader().getId().equals(me.id())) throw new ApiException(HttpStatus.NOT_FOUND, "Archivo no encontrado");
         } else if (!a.isLinked() && !a.getUploader().getId().equals(me.id())) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Archivo no encontrado");
         }
@@ -79,8 +85,12 @@ public class FileController {
         Course course = access.requireMember(a.getCourse().getId(), me);
         boolean teacher = course.getTeacher().getId().equals(me.id());
         boolean owner = a.getUploader().getId().equals(me.id());
-        // Un alumno solo puede quitar sus archivos pendientes; entregados ya no (los gestiona al reenviar).
-        if (!(teacher || (owner && !a.isLinked()))) throw new ApiException(HttpStatus.FORBIDDEN, "No puedes borrar este archivo");
+        // Un alumno solo puede quitar sus archivos pendientes (borradores o propuestas sin aprobar); entregados ya no.
+        if (!(teacher || (owner && (!a.isLinked() || a.isPendingApproval())))) throw new ApiException(HttpStatus.FORBIDDEN, "No puedes borrar este archivo");
+        // Rechazar una propuesta de un alumno = borrarla: se le avisa.
+        if (a.isPendingApproval() && teacher && !owner) {
+            notifications.toUser(a.getUploader(), course, "Archivo no aprobado", "«" + a.getOriginalName() + "» no se publicó en " + course.getTitle(), "/courses/" + course.getId() + "/files");
+        }
         files.delete(a);
     }
 }

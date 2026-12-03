@@ -87,7 +87,7 @@ export default function CoursePage() {
   }
 
   const tabLabel = tabs.find(t => t.key === tab)?.label ?? 'Tablón'
-  const members = people ? [{ name: people.teacher.name, online: online.has(people.teacher.id) }, ...people.students.map(s => ({ name: s.name, online: online.has(s.id) }))] : []
+  const members = people ? [{ id: people.teacher.id, name: people.teacher.name, online: online.has(people.teacher.id) }, ...people.students.map(s => ({ id: s.id, name: s.name, online: online.has(s.id) }))] : []
 
   const info = (
     <>
@@ -100,7 +100,7 @@ export default function CoursePage() {
       {course.joinCode && <div className="stack" style={{ gap: 4 }}><span className="eyebrow">Código para unirse</span><button onClick={copyCode}><Copy size={14} aria-hidden="true" /><span className="mono">{course.joinCode}</span></button></div>}
       <div className="stack" style={{ gap: 6 }}>
         <span className="eyebrow">Miembros · {members.filter(m => m.online).length} en línea</span>
-        {members.map(m => <div key={m.name} className="row nowrap"><Avatar name={m.name} size="sm" presence={m.online ? 'online' : 'off'} /><span>{m.name}</span><span className="sr-only">{m.online ? ', en línea' : ''}</span></div>)}
+        {members.map(m => <div key={m.name} className="row nowrap"><Avatar name={m.name} userId={m.id} size="sm" presence={m.online ? 'online' : 'off'} /><span>{m.name}</span><span className="sr-only">{m.online ? ', en línea' : ''}</span></div>)}
       </div>
     </>
   )
@@ -135,7 +135,7 @@ export default function CoursePage() {
       {tab === 'people' && <PeopleTab courseId={courseId} teacher={teacher} />}
       {tab === 'grades' && <GradesTab courseId={courseId} teacher={teacher} />}
       {tab === 'attendance' && <AttendanceTab courseId={courseId} teacher={teacher} />}
-      {tab === 'files' && <FilesTab courseId={courseId} teacher={teacher} />}
+      {tab === 'files' && <FilesTab courseId={courseId} teacher={teacher} studentUploads={course.studentUploads} />}
       {tab === 'chat' && <ChatTab courseId={courseId} teacher={teacher} />}
       {tab === 'meeting' && <MeetingTab courseId={courseId} teacher={teacher} />}
       {tab === 'path' && <PathTab courseId={courseId} teacher={teacher} />}

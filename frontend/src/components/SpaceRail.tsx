@@ -30,12 +30,12 @@ export default function SpaceRail({ connected }: { connected: boolean }) {
       <div className="menu-wrap" ref={ref}>
         <button className="me-btn" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-haspopup="menu">
           <span className="sr-only">Cuenta de {user?.name}</span>
-          {user && <Avatar name={user.name} size="lg" presence={connected ? 'online' : 'off'} />}
+          {user && <Avatar name={user.name} userId={user.id} size="lg" presence={connected ? 'online' : 'off'} />}
         </button>
         {menu && user && (
           <div className="dropdown narrow" role="menu" style={{ left: 'calc(100% + 8px)', right: 'auto', top: 'auto', bottom: 0, padding: 4 }}>
             <div className="row nowrap" style={{ padding: 10 }}>
-              <Avatar name={user.name} size="lg" />
+              <Avatar name={user.name} userId={user.id} size="lg" />
               <div style={{ minWidth: 0 }}><strong>{user.name}</strong><div className="muted" style={{ fontSize: 12, overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.email}</div><span className="badge" style={{ marginTop: 4 }}>{teacher ? 'Profesor' : 'Alumno'}</span></div>
             </div>
             <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); nav('/settings') }}><SettingsIcon size={15} aria-hidden="true" />Ajustes</button>

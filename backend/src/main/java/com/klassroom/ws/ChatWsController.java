@@ -30,7 +30,7 @@ public class ChatWsController {
     /** Guarda el mensaje y lo difunde (lo hace el servicio, que comprueba la pertenencia al curso). */
     @MessageMapping("/courses/{courseId}/chat")
     public void send(@DestinationVariable Long courseId, @Valid @Payload ChatInput input, Principal principal) {
-        chat.post(courseId, user(principal), input.content(), input.replyToId());
+        chat.post(courseId, user(principal), input.content(), input.replyToId(), input.attachmentIds());
     }
 
     /** Aviso efímero "X está escribiendo…" (no se guarda). */

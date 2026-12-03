@@ -100,11 +100,17 @@ Colores de curso/avatar (todos con texto blanco ≥ 4,5:1): `#2B3A9E #0F766E #6D
 | **Pestaña «Archivos»** | Curso | Biblioteca del curso: el profesor sube **arrastrando, eligiendo o pegando una captura (Ctrl+V)**, con progreso real por archivo; todos buscan, filtran (Imágenes / Documentos / Otros), ordenan, ven en cuadrícula o lista, descargan; el profesor elimina. Los alumnos reciben un aviso al subirse algo. |
 | **Visor de imágenes** | Biblioteca y adjuntos | Ampliación con ← → y descarga. |
 | **Miniaturas en adjuntos** | Tablón, tareas y entregas | Las imágenes adjuntas se ven como miniaturas (antes solo había un chip con el nombre). |
+| **Foto de perfil** | Ajustes → Perfil; avatares de toda la app (rail, chat, personas, tablón, mensajes, cabecera del curso) | Se recorta a un cuadrado de 256 px y se reduce **en el navegador** (pesa poco y se descartan los metadatos). La ven la propia persona, su profesorado o alumnado y sus compañeros de curso; para el resto «no existe». Sin foto, iniciales de color. |
+| **Imágenes y archivos en el chat** | Chat del curso | Adjuntar con el clip, **pegar** una captura o **arrastrar** al chat; vista previa antes de enviar (máx. 4), mensajes solo con imagen, miniaturas ampliables en el visor y chips descargables para otros archivos. Llegan en tiempo real. |
+| **Carpetas** | Pestaña «Archivos» | Hasta 3 niveles, ruta navegable (migas de pan; la URL lleva `?carpeta=`, así «atrás» y los enlaces funcionan), crear/renombrar/eliminar (solo vacías), **mover** con diálogo o **arrastrando** sobre una carpeta o una miga, y búsqueda en toda la biblioteca indicando dónde está cada archivo. |
+| **Propuestas de alumnos** | Pestaña «Archivos» | Si el curso lo permite (casilla en Ajustes del curso), los alumnos proponen archivos: quedan *pendientes de aprobación*, solo los ven su autor y el profesor; el profesor los aprueba o rechaza desde «Pendientes de aprobar» y se avisa al alumno. |
 
 Detalles de implementación: las imágenes están protegidas por sesión, así que un `<img src>` no basta (no puede enviar `Authorization`);
 `lib/blob.ts` las descarga con el token y las muestra como URL local (`blob:`), con carga diferida (solo cuando entran en pantalla) y caché
 que se libera al cerrar sesión. `components/files.tsx` concentra tipos de archivo, iconos con color por tipo (tokens de estado, AA) y
 validación previa en el navegador (el servidor valida igualmente). Estilos en `styles/files.css`.
+
+Fotos de perfil: `lib/avatars.tsx` mantiene un directorio `idUsuario → versión` (`GET /api/avatars`, se refresca al volver a la ventana y cada 5 min), de modo que `<Avatar userId=…>` pide la imagen **solo si existe** (sin 404 por cada persona sin foto) y la versión sirve de caché y para refrescar al cambiarla. La visibilidad se decide en el servidor: cada persona y quienes comparten curso con ella.
 
 ## Mapa de componentes
 
