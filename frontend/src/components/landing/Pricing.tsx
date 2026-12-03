@@ -18,7 +18,7 @@ export default function Pricing() {
         {/* TODO: [PRECIOS] — conectar con los planes reales */}
         <div className="lcards">
           {PRICING.plans.map(p => (
-            <article key={p.id} className={`lcard plan${p.recommended ? ' rec' : ''}`}>
+            <article key={p.id} className={`lcard plan${p.recommended ? ' rec' : ''}`} data-tilt="4">
               {p.recommended && <span className="badge coral">Recomendado</span>}
               <h3>{p.name}</h3><p className="muted">{p.desc}</p>
               <p className="price-big">{(yearly ? p.yearly : p.monthly) === 0 ? 'Gratis' : <>{yearly ? p.yearly : p.monthly} € <small>/{yearly ? 'año' : 'mes'}</small></>}</p>

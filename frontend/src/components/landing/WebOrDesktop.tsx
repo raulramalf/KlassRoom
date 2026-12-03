@@ -9,7 +9,7 @@ export default function WebOrDesktop() {
         <div className="lhead"><p className="leyebrow">Dónde usarla</p><h2 id="wod-h" className="ltitle">En la web o en tu escritorio</h2></div>
         <div className="lcards two">
           {COMPARE.map(c => (
-            <article key={c.id} className="lcard">
+            <article key={c.id} className="lcard" data-tilt="4">
               <span className="licon">{c.id === 'web' ? <Globe size={22} aria-hidden="true" /> : <MonitorDown size={22} aria-hidden="true" />}</span>
               <span className="badge brand">{c.badge}</span>
               <h3>{c.title}</h3>

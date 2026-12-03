@@ -131,7 +131,7 @@ export default function Dashboard() {
         {!next ? (
           <Empty icon={<CircleCheck size={22} />}><strong>{teacher ? 'Todo calificado' : 'Estás al día'}</strong><span>{teacher ? 'No hay entregas esperando nota.' : 'No tienes tareas pendientes ahora mismo.'}</span></Empty>
         ) : (
-          <div className="card row" style={{ gap: 16, flexWrap: 'wrap', borderLeft: `4px solid ${next.courseColor}` }}>
+          <div className="card row" data-spot style={{ gap: 16, flexWrap: 'wrap', borderLeft: `4px solid ${next.courseColor}` }}>
             <CourseAvatar title={next.courseTitle} color={next.courseColor} size="lg" />
             <div className="grow" style={{ minWidth: 220 }}>
               <span className="eyebrow"># {next.courseTitle}</span>
@@ -238,7 +238,7 @@ export default function Dashboard() {
             {/* TODO: conectar con insignias y horas de estudio */}
             <div className="card stack" style={{ gap: 16 }}>
               <div className="grid" style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
-                {achievements.map(a => <div key={a.id} className="achv"><span className="medal"><Award size={20} aria-hidden="true" /></span>{a.title}<span className="faint" style={{ fontWeight: 400 }}>{a.hint}</span></div>)}
+                {achievements.map(a => <div key={a.id} className="achv" data-tilt="6"><span className="medal"><Award size={20} aria-hidden="true" /></span>{a.title}<span className="faint" style={{ fontWeight: 400 }}>{a.hint}</span></div>)}
               </div>
               <div>
                 <div className="bars7" role="img" aria-label={`Horas de estudio de los últimos 7 días: ${hoursLast7Days.map(h => `${h.day} ${h.hours} h`).join(', ')}`}>

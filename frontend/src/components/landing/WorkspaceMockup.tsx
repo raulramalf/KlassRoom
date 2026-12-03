@@ -8,7 +8,9 @@ const channels = ['álgebra-desde-cero', 'historia-contemporánea', 'lengua-y-es
 export default function WorkspaceMockup({ variant = 'full', floating = false }: { variant?: Variant; floating?: boolean }) {
   return (
     <div className="mock-wrap">
+    {floating && <><div className="reticle" aria-hidden="true" /><div className="mock-shadow" aria-hidden="true" /></>}
     <div className="mock" role="img" aria-label="Maqueta de la interfaz de KlassRoom con datos de ejemplo: barra lateral con cursos, conversación y panel de hilo">
+      {floating && <div className="scan" aria-hidden="true" />}
       <div className="mock-bar" aria-hidden="true"><i /><i /><i /><span>KlassRoom</span></div>
       <div className={`mock-body v-${variant}`} aria-hidden="true">
         <div className="mock-rail"><b>K</b><i /><i /></div>
@@ -51,6 +53,8 @@ export default function WorkspaceMockup({ variant = 'full', floating = false }: 
     </div>
       {floating && (
         <>
+          <div className="anchor a1" aria-hidden="true"><i /><span>Canales</span></div>
+          <div className="anchor a2" aria-hidden="true"><i /><span>Hilos</span></div>
           <div className="float f1" aria-hidden="true"><b>Racha</b><span><Flame size={13} /> 5 días</span><div className="bar"><i style={{ width: '70%' }} /></div></div>
           <div className="float f2" aria-hidden="true"><MessageSquare size={13} /> <b>@Lucía</b> te ha mencionado</div>
           <div className="float f3" aria-hidden="true"><Star size={13} /> Insignia: Pregunta clave</div>

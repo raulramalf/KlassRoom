@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight, CircleHelp, Menu, Moon, PanelLeft, Search, Sun, Wifi, WifiOff } from 'lucide-react'
+import { ChevronLeft, ChevronRight, CircleHelp, Menu, Moon, Orbit, PanelLeft, Search, Sun, Wifi, WifiOff } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
+import { useMotion } from '../lib/motion'
 import { useTheme } from '../lib/theme'
 import NotificationBell from './NotificationBell'
 
@@ -9,6 +10,7 @@ interface Props { connected: boolean; sidebarCollapsed: boolean; onToggleSidebar
 export default function Topbar({ connected, sidebarCollapsed, onToggleSidebar, onToggleDrawer, drawerOpen, onSearch, onHelp }: Props) {
   const nav = useNavigate()
   const { theme, toggle } = useTheme()
+  const { full, toggle: toggleMotion } = useMotion()
   return (
     <header className="topbar">
       <div className="topbar-side">
@@ -23,6 +25,7 @@ export default function Topbar({ connected, sidebarCollapsed, onToggleSidebar, o
       <span className="grow" />
       <span className="conn" role="status">{connected ? <Wifi size={14} aria-hidden="true" /> : <WifiOff size={14} aria-hidden="true" />}<span>{connected ? 'Conectado' : 'Sin conexión'}</span></span>
       <button className="tb tip" data-tip="Atajos de teclado (?)" onClick={onHelp} aria-label="Ayuda y atajos de teclado"><CircleHelp size={17} aria-hidden="true" /></button>
+      <button className="tb tip" data-tip={full ? 'Reducir movimiento' : 'Activar movimiento'} onClick={toggleMotion} aria-label="Reducir movimiento" aria-pressed={!full}><Orbit size={17} aria-hidden="true" /></button>
       <button className="tb tip" data-tip="Cambiar tema" onClick={toggle} aria-label={theme === 'dark' ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'}>{theme === 'dark' ? <Sun size={17} aria-hidden="true" /> : <Moon size={17} aria-hidden="true" />}</button>
       <NotificationBell />
     </header>

@@ -19,7 +19,7 @@ export interface CourseCardData {
 /** Versión compacta: fila con icono, título, progreso y datos (Inicio, panel de cursos). */
 export function CourseCardCompact({ course: c }: { course: CourseCardData }) {
   return (
-    <div className="ccard compact" style={{ ['--course' as string]: c.color }}>
+    <div className="ccard compact" data-tilt="3" style={{ ['--course' as string]: c.color }}>
       <CourseAvatar title={c.title} color={c.color} />
       <div className="body">
         <h3><Link to={c.to}>{c.title}</Link></h3>
@@ -49,7 +49,7 @@ export interface CatalogCardData {
 /** Versión expandida: miniatura 16:9, categoría, instructor, valoración, comunidad y precio (Explorar). */
 export function CourseCardExpanded({ course: c, favorite, onFavorite }: { course: CatalogCardData; favorite: boolean; onFavorite: () => void }) {
   return (
-    <article className="ccard" style={{ ['--course' as string]: c.color }}>
+    <article className="ccard" data-tilt="5" style={{ ['--course' as string]: c.color }}>
       <div className="thumb" aria-hidden="true"><span>{c.title.split(' ').slice(0, 2).map(w => w[0]).join('')}</span></div>
       <button className="fav" onClick={onFavorite} aria-pressed={favorite} aria-label={favorite ? `Quitar ${c.title} de favoritos` : `Añadir ${c.title} a favoritos`}><Heart size={16} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} /></button>
       <div className="body">

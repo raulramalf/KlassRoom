@@ -4,6 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { desktopNotificationsPref, setDesktopNotifications } from '../lib/prefs'
 import { useTheme, type Density, type ThemeMode } from '../lib/theme'
+import { setMotion, useMotion, type MotionMode } from '../lib/motion'
 import { usePageTitle } from '../lib/title'
 import { useToast } from '../lib/toast'
 import { PageHeader } from '../components/PageHeader'
@@ -20,10 +21,16 @@ const DENSITIES: { key: Density; label: string; hint: string }[] = [
   { key: 'compact', label: 'Compacta', hint: 'Más contenido en pantalla' },
 ]
 
+const MOTIONS: { key: MotionMode; label: string; hint: string }[] = [
+  { key: 'full', label: 'Completo', hint: 'Profundidad, paralaje y animaciones' },
+  { key: 'reduced', label: 'Reducido', hint: 'Sin movimiento ni efectos de profundidad' },
+]
+
 export default function SettingsPage() {
   usePageTitle('Ajustes')
   const { user, setSession } = useAuth()
   const { mode, setMode, density, setDensity } = useTheme()
+  const { motion } = useMotion()
   const toast = useToast()
   const [name, setName] = useState(user?.name ?? '')
   const [current, setCurrent] = useState('')
@@ -86,6 +93,17 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
+        </div>
+        <div className="stack" style={{ gap: 6 }}>
+          <span className="muted">Movimiento</span>
+          <div className="opt-grid">
+            {MOTIONS.map(m => (
+              <button key={m.key} className="opt" aria-pressed={motion === m.key} onClick={() => setMotion(m.key)}>
+                <span>{m.label}</span><small>{m.hint}</small>
+              </button>
+            ))}
+          </div>
+          <small className="faint">Por defecto sigue la preferencia «reducir movimiento» de tu sistema operativo.</small>
         </div>
       </section>
 

@@ -28,4 +28,4 @@ export function localKey(d: Date): string {
 export const safeHref = (url: string | null): string | undefined =>
   url && /^https?:\/\//i.test(url) ? url : undefined
 
-export const COURSE_COLORS = ['#0F766E', '#0E7490', '#1D4ED8', '#7C3AED', '#BE185D', '#B45309', '#15803D']
+export const COURSE_COLORS = ['#2B3A9E', '#0F766E', '#6D28D9', '#BE185D', '#B45309', '#15803D', '#0E7490']

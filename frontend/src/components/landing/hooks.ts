@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import type { OS } from '../../content/landing'
 
-const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+import { getMotion, trackScrollDepth } from '../../lib/motion'
+
+const reduced = () => getMotion() === 'reduced'
 
 /** Detecta el sistema operativo para destacar el botón de descarga correspondiente. */
 export function detectOS(): OS | 'other' {
@@ -14,7 +16,7 @@ export function detectOS(): OS | 'other' {
   return 'other'
 }
 
-/** Entrada suave (fade + 8 px) al aparecer en pantalla. Sin movimiento si el usuario lo ha desactivado. */
+/** Entrada con profundidad (sube desde atrás y se endereza) al aparecer en pantalla. Sin movimiento si se ha reducido. */
 export function useReveal<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   const [shown, setShown] = useState(false)
@@ -28,19 +30,13 @@ export function useReveal<T extends HTMLElement>() {
   return { ref, className: `reveal${shown ? ' in' : ''}` }
 }
 
-/** Parallax muy ligero (máx. ±14 px) para el mockup del hero. */
-export function useParallax<T extends HTMLElement>(scroller: () => HTMLElement | null) {
+/** Expone --sp (0–1) con el avance del desplazamiento para que el CSS incline la maqueta del hero. */
+export function useScrollDepth<T extends HTMLElement>(scroller: () => HTMLElement | null) {
   const ref = useRef<T>(null)
   useEffect(() => {
     const host = scroller()
-    if (!host || !ref.current || reduced()) return
-    let raf = 0
-    const onScroll = () => {
-      cancelAnimationFrame(raf)
-      raf = requestAnimationFrame(() => { if (ref.current) ref.current.style.transform = `translateY(${Math.min(14, host.scrollTop * 0.04)}px)` })
-    }
-    host.addEventListener('scroll', onScroll, { passive: true })
-    return () => { host.removeEventListener('scroll', onScroll); cancelAnimationFrame(raf) }
+    if (!host || !ref.current) return
+    return trackScrollDepth(host, ref.current)
   }, [scroller])
   return ref
 }

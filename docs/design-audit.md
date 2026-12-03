@@ -1,8 +1,8 @@
 # Auditoría y rediseño de la interfaz
 
 > **Historial.** Las secciones «Objetivo» a «Segunda iteración» describen el diseño institucional anterior (ángulos rectos,
-> IBM Plex, Blood Red). Desde la **tercera iteración** (al final) la interfaz es el workspace verde azulado/coral
-> descrito en [`design-system.md`](design-system.md).
+> IBM Plex, Blood Red). La **tercera iteración** fue un workspace verde azulado/coral y la **cuarta** (al final) lo sustituye por
+> «Zafiro y champán» con movimiento espacial; el sistema vigente está en [`design-system.md`](design-system.md).
 
 ## Objetivo
 Una interfaz moderna, profesional y seria: ángulos rectos, rejilla visible, jerarquía tipográfica clara y sin
@@ -114,3 +114,32 @@ verde de «activo con novedades» (2,5:1), y desbordamiento horizontal a 360 px 
 Las desviaciones de color respecto al documento maestro (para llegar a AA) están en
 [`design-system.md`](design-system.md). Los límites anteriores siguen vigentes: no se declara conformidad WCAG, no hay
 pruebas con lectores de pantalla reales ni en Safari/Firefox, y la puntuación móvil de Lighthouse es simulada.
+
+## Cuarta iteración — «Zafiro y champán» y movimiento espacial
+Cambios: **tipografía** (Fraunces para títulos, Instrument Sans para la interfaz, en lugar de Plus Jakarta Sans e Inter),
+**paleta** (zafiro `#2B3A9E`, oro champán `#E8B84B`, marfil, azul noche), **estructura** (hojas flotantes con esquinas de
+18 px sobre un escenario; barra superior sobre el escenario; dock flotante en móvil) y **movimiento** (maqueta del hero en
+perspectiva con paralaje por puntero, giroscopio y scroll; anclas tipo AR; inclinación de tarjetas con haz de luz; hojas que
+se ensamblan al entrar; anillos y barras que se dibujan; luz ambiental). Es profundidad simulada con CSS 3D, no WebXR.
+
+Accesibilidad del movimiento: botón «Reducir movimiento» en la barra superior y en la landing, opción en Ajustes, respeto de
+`prefers-reduced-motion`, y desactivación con alto contraste y colores forzados. En modo reducido hay **cero** animaciones activas.
+
+| Comprobación | Resultado |
+|---|---|
+| Contrastes de los pares de color de los tres temas | Todos cumplen AA |
+| axe-core en landing, acceso y todas las pantallas (claro, oscuro, alto contraste) | 0 incumplimientos |
+| Lighthouse 12, landing, build de producción — escritorio | Rend. 100 · Accesib. 100 · Buenas prácticas 100 · SEO 100 |
+| Lighthouse 12, landing — móvil simulado | Rend. 94 · Accesib. 100 · Buenas prácticas 100 · SEO 100 |
+| Reflujo 320 px, zoom 200 %, espaciado de texto, foco visible, objetivos ≥ 24 px | Correcto |
+| Pruebas funcionales (19), de diseño y de movimiento | Correctas |
+
+Problemas hallados y corregidos: botones-enlace (`a.btn.primary`) con texto negro sobre fondo negro en el tema de alto
+contraste (error previo, descubierto al revisar capturas); franja clara sobre el hero por colapso de márgenes de la barra
+flotante; etiquetas de las anclas AR tapando contenido de la maqueta; el giroscopio no se escuchaba en Chromium porque expone
+`requestPermission` (ahora se escucha siempre en punteros táctiles).
+Lección de medición: axe y las comprobaciones de tamaño daban falsos positivos si se medían **durante** una animación de
+entrada (opacidad y escala parciales); ahora las mediciones esperan a que termine.
+
+Límites: los de siempre (no se declara conformidad WCAG; sin lectores de pantalla reales ni Safari/Firefox/móviles reales) y,
+además, el giroscopio solo se ha probado con eventos simulados y no se ha medido el coste de GPU/batería en equipos reales.

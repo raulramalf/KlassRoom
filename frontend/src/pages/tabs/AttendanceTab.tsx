@@ -113,10 +113,10 @@ function Student({ courseId }: { courseId: number }) {
   return (
     <div className="stack" style={{ maxWidth: 720 }}>
       <div className="stats">
-        <div className="stat"><strong>{data.attendancePercent === null ? '—' : `${data.attendancePercent}%`}</strong><span>Asistencia</span></div>
-        <div className="stat"><strong>{data.absent}</strong><span>Faltas sin justificar</span></div>
-        <div className="stat"><strong>{data.excused}</strong><span>Justificadas</span></div>
-        <div className="stat"><strong>{data.late}</strong><span>Retrasos</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.attendancePercent === null ? '—' : `${data.attendancePercent}%`}</strong><span>Asistencia</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.absent}</strong><span>Faltas sin justificar</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.excused}</strong><span>Justificadas</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.late}</strong><span>Retrasos</span></div>
       </div>
       <div className="card flush">
         {data.items.map(i => (

@@ -204,18 +204,24 @@ Con la URL local, el backend debe estar arrancado (paso 3 de la opción A).
 
 ## Diseño
 
-Interfaz de **workspace de aprendizaje**: barra de espacios (64 px), barra lateral con tus cursos como canales y
-mensajes con presencia (260 px, redimensionable y plegable), panel principal con cabecera de contexto y **panel
-derecho contextual** (360 px, se cierra con `Esc`). Barra superior de 40 px con atrás/adelante y buscador
-(`Ctrl/Cmd+K`). Tema claro (por defecto), oscuro y de alto contraste, con densidad cómoda o compacta.
+**«Zafiro y champán»**: un workspace con profundidad. La interfaz son hojas flotantes sobre un escenario azul noche: barra de
+espacios (64 px), barra lateral con tus cursos como canales y mensajes con presencia (260 px, redimensionable y plegable),
+panel principal marfil con cabecera de contexto y **panel derecho contextual** (360 px, se cierra con `Esc`). Barra superior
+con atrás/adelante y buscador (`Ctrl/Cmd+K`). Tema claro (por defecto), oscuro y de alto contraste, con densidad cómoda o compacta.
 
 | Token | Hex | Uso |
 |---|---|---|
-| Teal | `#0F766E` | Acciones primarias, enlaces, foco, marca "K" |
-| Coral | `#FB7185` | Acento (contadores, racha, menciones), siempre con texto oscuro |
-| Barra lateral / de espacios | `#0B2B2A` / `#071E1E` | Marco oscuro de navegación |
+| Zafiro | `#2B3A9E` | Acciones primarias, enlaces, foco, marca «K» |
+| Oro champán | `#E8B84B` | Elemento activo, contadores y CTA; siempre con texto oscuro `#2B1D00` |
+| Marfil | `#FBFAF7` | Hoja principal (zonas secundarias `#F3F1EA`) |
+| Azul noche | `#0A0F2C` / `#10173F` | Escenario, barra de espacios y barra lateral |
 
-Tipografía **Inter** (interfaz) y **Plus Jakarta Sans** (títulos), empaquetadas. Iconos Lucide.
+Tipografía **Fraunces** (serif para títulos y cifras) e **Instrument Sans** (interfaz), empaquetadas. Iconos Lucide.
+
+**Movimiento «espacial»**: maqueta del hero en perspectiva con capas que siguen al puntero, al giroscopio (móviles) y al scroll;
+anclas tipo AR; tarjetas que se inclinan hacia el puntero con un haz de luz; hojas que se ensamblan al entrar. Es profundidad
+simulada con CSS 3D (no usa WebXR ni cámara). Se apaga con el botón **«Reducir movimiento»** (barra superior), en
+*Ajustes → Apariencia → Movimiento* y automáticamente con `prefers-reduced-motion`.
 
 - **Landing** pública en `/` (sin sesión) con descarga detectando el sistema operativo; acceso en `/acceso`.
 - **Inicio**, **Explorar** (`/explore`) y **detalle de curso** (`/explore/:slug`).
@@ -226,9 +232,9 @@ Tipografía **Inter** (interfaz) y **Plus Jakarta Sans** (títulos), empaquetada
 > cursos destacados, la conversación y los precios de la landing son **ficticios** (marcados «Ejemplo»; ver
 > `frontend/src/mocks/`). Los enlaces de descarga aún no existen y muestran «Próximamente».
 
-Tokens, componentes, desviaciones de accesibilidad respecto al documento de diseño, marcadores por rellenar y
-**límites** de la verificación: [`docs/design-system.md`](docs/design-system.md). Historial de auditorías:
-[`docs/design-audit.md`](docs/design-audit.md). No se declara conformidad WCAG.
+Tokens, tipografía, movimiento, componentes, marcadores por rellenar y **límites** de la verificación:
+[`docs/design-system.md`](docs/design-system.md). Historial de auditorías: [`docs/design-audit.md`](docs/design-audit.md).
+No se declara conformidad WCAG.
 
 ## Roadmap
 

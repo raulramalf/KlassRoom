@@ -59,9 +59,9 @@ function Student({ courseId }: { courseId: number }) {
   return (
     <div className="stack" style={{ maxWidth: 820 }}>
       <div className="stats">
-        <div className="stat"><strong>{data.averagePercent === null ? '—' : `${data.averagePercent}%`}</strong><span>Nota media</span></div>
-        <div className="stat"><strong>{data.items.filter(i => i.status === 'GRADED').length}</strong><span>Calificadas</span></div>
-        <div className="stat"><strong>{data.items.filter(i => i.status === 'MISSING').length}</strong><span>Sin entregar</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.averagePercent === null ? '—' : `${data.averagePercent}%`}</strong><span>Nota media</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.items.filter(i => i.status === 'GRADED').length}</strong><span>Calificadas</span></div>
+        <div className="stat" data-tilt="4"><strong>{data.items.filter(i => i.status === 'MISSING').length}</strong><span>Sin entregar</span></div>
       </div>
       {data.items.length === 0 ? <Empty>Aún no hay tareas en este curso.</Empty> : (
         <div className="card flush">
