@@ -40,6 +40,18 @@ public class Course {
     @Column(length = 200)
     private String meetingUrl;
 
+    /** Imagen de portada: nombre en disco (UUID) y tipo servido. Nulos si el curso no tiene portada. */
+    @Column(length = 64)
+    private String coverName;
+
+    @Column(length = 100)
+    private String coverType;
+
+    /** Cambia con cada nueva portada: el cliente lo usa para refrescar su caché. */
+    private Instant coverUpdatedAt;
+
     @Column(nullable = false)
     private Instant createdAt = Instant.now();
+
+    public boolean hasCover() { return coverName != null; }
 }

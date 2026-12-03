@@ -225,6 +225,7 @@ simulada con CSS 3D (no usa WebXR ni cámara). Se apaga con el botón **«Reduci
 
 - **Barra lateral:** se puede **ocultar** (botón de su cabecera, botón de la barra superior o `Ctrl+\`; queda una pestaña en el borde para recuperarla) y **añadir cursos** sin salir de la página (fila «Crear un curso» / «Unirse a un curso», «+» de la sección y «+» del rail). El curso nuevo aparece en la lista con animación.
 - **Movimiento con física:** muelles reales en los cambios de layout (la barra lateral se desliza bajo la hoja principal, el panel derecho gana y cede espacio de forma continua), indicador activo del menú que viaja entre enlaces, y entradas coreografiadas (completa solo la primera vez, corta al cambiar de sección, fundido al cambiar de pestaña).
+- **Imágenes y archivos:** portada por curso (subida por el profesor, con degradado de reserva), pestaña **Archivos** con biblioteca del curso (arrastrar y soltar, pegar capturas, progreso, búsqueda, filtros, vista previa y visor de imágenes) y miniaturas de las imágenes adjuntas. Las imágenes se validan por su contenido real, no solo por la extensión.
 - **Landing** pública en `/` (sin sesión) con descarga detectando el sistema operativo; acceso en `/acceso`.
 - **Inicio**, **Explorar** (`/explore`) y **detalle de curso** (`/explore/:slug`).
 - Lighthouse sobre la landing (build de producción): Accesibilidad 100 y SEO 100 (escritorio y móvil).

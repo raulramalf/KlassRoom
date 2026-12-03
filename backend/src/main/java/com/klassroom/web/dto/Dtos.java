@@ -36,7 +36,10 @@ public final class Dtos {
     public record JoinRequest(@NotBlank String joinCode) {}
     public record CourseDto(Long id, String title, String description, String teacherName,
                             String joinCode, long studentCount, String color, String section,
-                            boolean archived) {}
+                            boolean archived, Long coverVersion) {}
+    /** Versión de la portada (nula si no hay): cambia con cada imagen nueva. */
+    public record CoverDto(Long coverVersion) {}
+    public record LibraryFileDto(Long id, String name, long size, String contentType, String uploaderName, Instant createdAt) {}
 
     // ---- Ruta de aprendizaje ----
     public record CompetencyRequest(

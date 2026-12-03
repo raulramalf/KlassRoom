@@ -12,7 +12,7 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | PUT | `/api/courses/{id}` | profesor del curso | Edita título, descripción, color y grupo |
 | POST | `/api/courses/{id}/archive?value=true` | profesor del curso | Archiva o restaura |
 | POST | `/api/courses/join` | alumno | Se une con `{joinCode}` |
-| GET | `/api/courses/{id}` | miembro | Detalle (`joinCode` solo para el profesor) |
+| GET | `/api/courses/{id}` | miembro | Detalle (`joinCode` solo para el profesor; `coverVersion` nulo si no hay portada) |
 | GET | `/api/courses/{id}/path` | miembro | Ruta con estado por alumno (`MASTERED`/`IN_PROGRESS`/`UNLOCKED`/`LOCKED`) |
 | POST | `/api/courses/{id}/competencies` | profesor del curso | Añade competencia `{title,description,masteryThreshold}` |
 | GET | `/api/courses/{id}/assignments` | miembro | Tareas (alumno: con su entrega y `locked`) |
@@ -59,6 +59,11 @@ Todas las rutas (salvo `/api/auth/*`) requieren `Authorization: Bearer <token>`.
 | POST | `/api/courses/{id}/meeting/announce` | profesor del curso | Avisa a los alumnos (409 si no hay enlace guardado) |
 | POST | `/api/courses/{id}/students/import` | profesor del curso | Añade alumnos que ya tienen cuenta `{emails}` |
 | PUT | `/api/me` · `/api/me/password` | cualquiera | Cambia nombre / contraseña |
+| GET | `/api/courses/{id}/cover` | miembro | Imagen de portada (inline, `nosniff`, caché privada de un día; la URL del cliente lleva `?v=<coverVersion>`). 404 si no hay |
+| POST | `/api/courses/{id}/cover` | profesor del curso | Sube la portada (multipart `file`; PNG/JPG/GIF/WebP, hasta 5 MB; **se comprueban los primeros bytes**, no solo la extensión; SVG rechazado). Devuelve `{coverVersion}` |
+| DELETE | `/api/courses/{id}/cover` | profesor del curso | Quita la portada |
+| GET | `/api/courses/{id}/library` | miembro | Biblioteca de archivos del curso (más recientes primero) |
+| POST | `/api/courses/{id}/library` | profesor del curso | Sube un archivo a la biblioteca (multipart `file`, mismos tipos y 10 MB que los adjuntos; máx. 300 por curso). Avisa al alumnado |
 
 ## WebSocket (STOMP)
 - Endpoint: `/ws` · `CONNECT` con cabecera `Authorization: Bearer <token>`.

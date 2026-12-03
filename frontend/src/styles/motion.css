@@ -82,6 +82,7 @@ button:active:not(:disabled), .btn:active { transform: translateY(1px) scale(0.9
 .glide.on { opacity: 1; }
 .glide.still { transition: opacity 0.2s ease; }
 .sidenav > :not(.glide):not(.resizer) { position: relative; z-index: 1; }
+.sidenav > .side-head:not(.glide):not(.resizer) { z-index: 6; } /* el menú desplegable de la cabecera debe quedar por encima del buscador y las listas */
 .sidenav.has-glide .nav-link.active { background: transparent; box-shadow: none; transition: color 0.2s ease 0.07s, background var(--dur) var(--ease); }
 .sidenav.has-glide .nav-link.active .count { transition: background 0.2s ease 0.07s, color 0.2s ease 0.07s; }
 .sidenav.has-glide .nav-link:not(.active) { transition: color 0.12s ease, background var(--dur) var(--ease), transform var(--dur-pop) var(--spring-pop); }
@@ -90,8 +91,8 @@ button:active:not(:disabled), .btn:active { transform: translateY(1px) scale(0.9
 .nav-link.add-row { color: var(--side-muted); width: 100%; background: transparent; border: 0; height: var(--row-side); justify-content: flex-start; font-weight: 500; }
 .nav-link.add-row:hover:not(:disabled) { background: var(--side-hover); color: var(--side-text); }
 .nav-link.add-row .plus { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; background: rgba(255, 255, 255, 0.12); flex: none; }
-.side-head button.side-collapse { margin: 0 -4px 0 0; padding: 0; width: 28px; height: 28px; justify-content: center; font-size: 0; color: var(--side-muted); flex: none; }
-.side-head button.side-collapse:hover { color: var(--side-text); }
+.side-head .side-collapse { margin: 0 -4px 0 0; padding: 0; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; font-size: 0; background: transparent; border: 0; border-radius: var(--r-ctl); color: var(--side-muted); flex: none; }
+.side-head .side-collapse:hover:not(:disabled) { background: var(--side-hover); color: var(--side-text); }
 .side-reopen { position: absolute; left: calc(var(--rail-w) + var(--gap) * 2 - 10px); top: 50%; z-index: 20; width: 22px; height: 64px; margin-top: -32px; padding: 0; border: 1px solid var(--side-border); border-left: 0; border-radius: 0 12px 12px 0; background: var(--sidebar); color: var(--side-text); box-shadow: var(--shadow-pop); animation: fade-in 0.4s ease 0.2s backwards; }
 .side-reopen:hover:not(:disabled) { background: color-mix(in srgb, var(--sidebar) 80%, #4b5ce6); width: 28px; }
 .side-reopen:focus-visible { outline: 2px solid var(--ring-side); outline-offset: 2px; }
@@ -133,4 +134,9 @@ button:active:not(:disabled), .btn:active { transform: translateY(1px) scale(0.9
 
 .tb[aria-pressed='true'] { background: var(--side-hover); }
 :root[data-motion='reduced'] .auth-hero::before, :root[data-theme='contrast'] .auth-hero::before { display: none; }
-@media (max-width: 820px) { .side-head button.side-collapse { display: none; } }
+@media (max-width: 820px) { .side-head .side-collapse { display: none; } }
+
+/* Los menús desplegables de la barra superior y del rail deben quedar por encima de las hojas contiguas (la barra lateral y
+   la principal se pintan después en el DOM y, sin esto, las tapan). */
+.topbar { position: relative; z-index: 40; }
+@media (min-width: 821px) { .rail { position: relative; z-index: 8; } }

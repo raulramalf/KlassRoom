@@ -30,6 +30,14 @@ public class AttachmentService {
     public static final long MAX_BYTES = 10L * 1024 * 1024;
     private static final int MAX_PER_ITEM = 10;
     private static final int MAX_PENDING = 30;
+    private static final int MAX_LIBRARY = 300;
+    public static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+
+    /** Imágenes admitidas como portada. SVG queda fuera (puede llevar scripts). */
+    private static final Map<String, String> IMAGE_TYPES = Map.of(
+        "png", "image/png", "jpg", "image/jpeg", "jpeg", "image/jpeg", "gif", "image/gif", "webp", "image/webp");
+
+    public record StoredImage(String name, String type) {}
 
     /** Extensión → tipo MIME servido. SVG y HTML quedan fuera a propósito (riesgo de XSS). */
     private static final Map<String, String> TYPES = Map.ofEntries(
@@ -65,13 +73,29 @@ public class AttachmentService {
 
     @Transactional
     public Attachment store(MultipartFile file, Course course, UserPrincipal me) {
+        return store(file, course, me, false);
+    }
+
+    /** Guarda un archivo del curso. Con {@code library} entra directamente en la biblioteca (visible para todos los miembros). */
+    @Transactional
+    public Attachment store(MultipartFile file, Course course, UserPrincipal me, boolean library) {
         if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "El archivo está vacío");
         if (file.getSize() > MAX_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "El archivo supera los 10 MB");
         String name = cleanName(file.getOriginalFilename());
         String ext = extension(name);
         String type = TYPES.get(ext);
         if (type == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Tipo de archivo no permitido (.%s)".formatted(ext));
-        if (repo.countByCourseIdAndUploaderIdAndPostIsNullAndAssignmentIsNullAndSubmissionIsNull(course.getId(), me.id()) >= MAX_PENDING) {
+        // Una "imagen" debe empezar como una imagen de verdad (no basta con la extensión que declare el cliente).
+        if (type.startsWith("image/")) {
+            byte[] head;
+            try (InputStream in = file.getInputStream()) { head = in.readNBytes(16); } catch (IOException e) { throw new ApiException(HttpStatus.BAD_REQUEST, "No se pudo leer el archivo"); }
+            if (!matchesImageSignature(ext, head)) throw new ApiException(HttpStatus.BAD_REQUEST, "El archivo no es una imagen válida");
+        }
+        if (library) {
+            if (repo.countByCourseIdAndLibraryTrue(course.getId()) >= MAX_LIBRARY) {
+                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "La biblioteca del curso está llena (%d archivos)".formatted(MAX_LIBRARY));
+            }
+        } else if (repo.countByCourseIdAndUploaderIdAndLibraryFalseAndPostIsNullAndAssignmentIsNullAndSubmissionIsNull(course.getId(), me.id()) >= MAX_PENDING) {
             throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Tienes demasiados archivos sin adjuntar");
         }
 
@@ -92,7 +116,51 @@ public class AttachmentService {
         a.setContentType(type);
         a.setSize(file.getSize());
         a.setStoredName(stored);
+        a.setLibrary(library);
         return repo.save(a);
+    }
+
+    /** Guarda una imagen (portada). Se comprueba la extensión Y los primeros bytes del archivo, no solo lo que declara el cliente. */
+    public StoredImage storeImage(MultipartFile file) {
+        if (file == null || file.isEmpty()) throw new ApiException(HttpStatus.BAD_REQUEST, "La imagen está vacía");
+        if (file.getSize() > MAX_IMAGE_BYTES) throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "La imagen supera los 5 MB");
+        String ext = extension(cleanName(file.getOriginalFilename()));
+        String type = IMAGE_TYPES.get(ext);
+        if (type == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Formato no permitido: usa PNG, JPG, GIF o WebP");
+        byte[] data;
+        try { data = file.getBytes(); } catch (IOException e) { throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo leer la imagen"); }
+        if (!matchesImageSignature(ext, data)) throw new ApiException(HttpStatus.BAD_REQUEST, "El archivo no es una imagen válida");
+        String stored = UUID.randomUUID().toString().replace("-", "");
+        try {
+            Files.createDirectories(dir);
+            Files.write(dir.resolve(stored), data);
+        } catch (IOException e) {
+            throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo guardar la imagen");
+        }
+        return new StoredImage(stored, type);
+    }
+
+    /** Firma de los primeros bytes: PNG, JPEG, GIF y WebP (RIFF....WEBP). */
+    static boolean matchesImageSignature(String ext, byte[] d) {
+        if (d.length < 12) return false;
+        return switch (ext) {
+            case "png" -> (d[0] & 0xFF) == 0x89 && d[1] == 'P' && d[2] == 'N' && d[3] == 'G' && d[4] == 0x0D && d[5] == 0x0A && d[6] == 0x1A && d[7] == 0x0A;
+            case "jpg", "jpeg" -> (d[0] & 0xFF) == 0xFF && (d[1] & 0xFF) == 0xD8 && (d[2] & 0xFF) == 0xFF;
+            case "gif" -> d[0] == 'G' && d[1] == 'I' && d[2] == 'F' && d[3] == '8' && (d[4] == '7' || d[4] == '9') && d[5] == 'a';
+            case "webp" -> d[0] == 'R' && d[1] == 'I' && d[2] == 'F' && d[3] == 'F' && d[8] == 'W' && d[9] == 'E' && d[10] == 'B' && d[11] == 'P';
+            default -> false;
+        };
+    }
+
+    public Resource loadStored(String storedName) {
+        Path p = dir.resolve(storedName).normalize();
+        if (!p.startsWith(dir) || !Files.isReadable(p)) throw new ApiException(HttpStatus.NOT_FOUND, "Archivo no disponible");
+        return new FileSystemResource(p);
+    }
+
+    public void deleteStored(String storedName) {
+        if (storedName == null) return;
+        try { Files.deleteIfExists(dir.resolve(storedName)); } catch (IOException ignored) { /* se reintentará en limpiezas */ }
     }
 
     public Resource load(Attachment a) {

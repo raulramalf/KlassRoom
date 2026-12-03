@@ -45,5 +45,10 @@ public class Attachment {
     @ManyToOne
     private Submission submission;
 
-    public boolean isLinked() { return post != null || assignment != null || submission != null; }
+    /** Archivo de la biblioteca del curso: lo sube el profesor y lo ven todos los miembros. */
+    @Column(nullable = false, columnDefinition = "boolean default false")
+    private boolean library = false;
+
+    /** "Enlazado" = ya no es un borrador del autor (publicación, tarea, entrega o biblioteca). */
+    public boolean isLinked() { return library || post != null || assignment != null || submission != null; }
 }

@@ -1,27 +1,44 @@
 import { useRef, useState } from 'react'
-import { File, FileText, Image as ImageIcon, Paperclip, X } from 'lucide-react'
+import { Paperclip, X } from 'lucide-react'
 import { api, downloadFile, type Attachment } from '../lib/api'
+import { useBlobUrl } from '../lib/blob'
 import { useToast } from '../lib/toast'
+import { ACCEPT, FileIcon, MAX_BYTES, fileKind, fmtSize } from './files'
+import Lightbox from './Lightbox'
 import { ErrorText } from './ui'
 
-const MAX_BYTES = 10 * 1024 * 1024
-export const ACCEPT = '.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.odt,.ods,.odp,.txt,.csv,.png,.jpg,.jpeg,.gif,.webp,.zip'
+export { ACCEPT }
 
-const fmtSize = (n: number) => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`
-const iconFor = (t: string) => t.startsWith('image/') ? <ImageIcon size={15} /> : t === 'application/pdf' || t.startsWith('text/') ? <FileText size={15} /> : <File size={15} />
+function Thumb({ a, onOpen }: { a: Attachment; onOpen: () => void }) {
+  const { url, failed, ref } = useBlobUrl(`/api/files/${a.id}`, true)
+  return (
+    <button ref={ref} className="att-thumb" onClick={onOpen} aria-label={`Ver imagen ${a.name}`} title={a.name}>
+      {url ? <img src={url} alt="" loading="lazy" /> : <span className="ph" aria-hidden="true">{failed ? '!' : ''}</span>}
+    </button>
+  )
+}
 
-/** Archivos ya adjuntos: al pulsar se descargan (con el token de sesión). */
+/** Archivos ya adjuntos: las imágenes se ven como miniaturas (y se amplían); el resto se descarga con el token de sesión. */
 export function AttachmentList({ items }: { items: Attachment[] }) {
   const toast = useToast()
+  const [open, setOpen] = useState<number | null>(null)
   if (!items || items.length === 0) return null
+  const images = items.filter(a => fileKind(a.contentType, a.name) === 'image')
+  const others = items.filter(a => fileKind(a.contentType, a.name) !== 'image')
+  const dl = (a: { id: number; name: string }) => downloadFile(a.id, a.name).catch(e => toast(e.message, 'error'))
   return (
-    <div className="files">
-      {items.map(a => (
-        <button key={a.id} className="file-chip" title={`Descargar ${a.name}`}
-          onClick={() => downloadFile(a.id, a.name).catch(e => toast(e.message, 'error'))}>
-          {iconFor(a.contentType)}<span className="nm">{a.name}</span><small>{fmtSize(a.size)}</small>
-        </button>
-      ))}
+    <div className="stack" style={{ gap: 8 }}>
+      {images.length > 0 && <div className="att-thumbs">{images.map((a, i) => <Thumb key={a.id} a={a} onOpen={() => setOpen(i)} />)}</div>}
+      {others.length > 0 && (
+        <div className="files">
+          {others.map(a => (
+            <button key={a.id} className="file-chip" title={`Descargar ${a.name}`} onClick={() => dl(a)}>
+              <FileIcon kind={fileKind(a.contentType, a.name)} size={14} /><span className="nm">{a.name}</span><small>{fmtSize(a.size)}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      {open !== null && <Lightbox items={images} index={open} onIndex={setOpen} onClose={() => setOpen(null)} onDownload={dl} />}
     </div>
   )
 }
@@ -67,7 +84,7 @@ export function FilePicker({ courseId, value, onChange, max = 10 }: {
       <div className="files">
         {value.map(a => (
           <span key={a.id} className="file-chip">
-            {iconFor(a.contentType)}<span className="nm">{a.name}</span><small>{fmtSize(a.size)}</small>
+            <FileIcon kind={fileKind(a.contentType, a.name)} size={14} /><span className="nm">{a.name}</span><small>{fmtSize(a.size)}</small>
             <button type="button" className="ghost icon small" onClick={() => remove(a)} aria-label={`Quitar ${a.name}`}><X size={13} /></button>
           </span>
         ))}

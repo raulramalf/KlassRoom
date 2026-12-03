@@ -92,6 +92,20 @@ Colores de curso/avatar (todos con texto blanco ≥ 4,5:1): `#2B3A9E #0F766E #6D
 - Los pares de color usados se han calculado uno a uno (75 pares, tres temas); ver «Verificación realizada».
 - Las etiquetas de las anclas AR usan fondo sólido `#10173F` con texto `#D8DDFF` (no dependen de lo que haya detrás).
 
+## Imágenes y archivos
+
+| Función | Dónde | Detalles |
+|---|---|---|
+| **Portada de curso** | Ajustes del curso (formulario), banner de la página del curso, tarjetas de Inicio y Archivo | El profesor sube una imagen (PNG/JPG/GIF/WebP, ≤ 5 MB; se valida la firma del archivo, no solo la extensión). Sin imagen se usa un degradado con el color del curso. |
+| **Pestaña «Archivos»** | Curso | Biblioteca del curso: el profesor sube **arrastrando, eligiendo o pegando una captura (Ctrl+V)**, con progreso real por archivo; todos buscan, filtran (Imágenes / Documentos / Otros), ordenan, ven en cuadrícula o lista, descargan; el profesor elimina. Los alumnos reciben un aviso al subirse algo. |
+| **Visor de imágenes** | Biblioteca y adjuntos | Ampliación con ← → y descarga. |
+| **Miniaturas en adjuntos** | Tablón, tareas y entregas | Las imágenes adjuntas se ven como miniaturas (antes solo había un chip con el nombre). |
+
+Detalles de implementación: las imágenes están protegidas por sesión, así que un `<img src>` no basta (no puede enviar `Authorization`);
+`lib/blob.ts` las descarga con el token y las muestra como URL local (`blob:`), con carga diferida (solo cuando entran en pantalla) y caché
+que se libera al cerrar sesión. `components/files.tsx` concentra tipos de archivo, iconos con color por tipo (tokens de estado, AA) y
+validación previa en el navegador (el servidor valida igualmente). Estilos en `styles/files.css`.
+
 ## Mapa de componentes
 
 `frontend/src/components/`: `Shell`, `SpaceRail`, `Sidebar`, `Topbar`, `RightPanel`, `BottomNav`, `PageHeader`

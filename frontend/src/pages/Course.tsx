@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { NavLink, useNavigate, useParams } from 'react-router-dom'
-import { Archive, ClipboardList, Copy, GraduationCap, Info, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users, Video } from 'lucide-react'
+import { Archive, ClipboardList, Copy, FolderOpen, GraduationCap, ImagePlus, Info, LogOut, MessageSquare, Newspaper, Route, Settings, TriangleAlert, UserCheck, Users, Video } from 'lucide-react'
 import { api, type Course, type People } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
@@ -20,6 +20,9 @@ import ChatTab from './tabs/ChatTab'
 import MeetingTab from './tabs/MeetingTab'
 import PathTab from './tabs/PathTab'
 import AnalyticsTab from './tabs/AnalyticsTab'
+import FilesTab from './tabs/FilesTab'
+import CourseCover from '../components/CourseCover'
+import { useOverflowFade } from '../lib/overflow'
 
 export default function CoursePage() {
   const { id, tab = 'stream' } = useParams()
@@ -27,6 +30,7 @@ export default function CoursePage() {
   const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const [course, setCourse] = useState<Course | null>(null)
+  const tabsRef = useOverflowFade<HTMLElement>(`${tab}:${course?.id ?? ''}`)
   const [missing, setMissing] = useState(false)
   const [editing, setEditing] = useState(false)
   const nav = useNavigate()
@@ -59,10 +63,11 @@ export default function CoursePage() {
     { key: 'people', label: 'Personas', icon: <Users size={16} /> },
     { key: 'grades', label: 'Calificaciones', icon: <GraduationCap size={16} /> },
     { key: 'attendance', label: 'Asistencia', icon: <UserCheck size={16} /> },
+    { key: 'files', label: 'Archivos', icon: <FolderOpen size={16} /> },
     { key: 'chat', label: 'Chat', icon: <MessageSquare size={16} /> },
     { key: 'meeting', label: 'Reunión', icon: <Video size={16} /> },
-    { key: 'path', label: 'Ruta de aprendizaje', icon: <Route size={16} /> },
-    ...(teacher ? [{ key: 'analytics', label: 'Alumnos en riesgo', icon: <TriangleAlert size={16} /> }] : []),
+    { key: 'path', label: 'Ruta', icon: <Route size={16} /> },
+    ...(teacher ? [{ key: 'analytics', label: 'En riesgo', icon: <TriangleAlert size={16} /> }] : []),
   ]
 
   const leave = async () => {
@@ -104,6 +109,11 @@ export default function CoursePage() {
     <div>
       <ContextHeader
         crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Cursos', to: '/' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]}
+        banner={(course.coverVersion || teacher) && (
+          <CourseCover courseId={courseId} version={course.coverVersion} color={course.color} className={`course-banner${course.coverVersion ? '' : ' empty'}`}>
+            {teacher && <button className="banner-edit" onClick={() => setEditing(true)}><ImagePlus size={14} aria-hidden="true" />{course.coverVersion ? 'Cambiar portada' : 'Añadir portada'}</button>}
+          </CourseCover>
+        ) || undefined}
         icon="#" title={course.title} eyebrow={[course.section ?? 'Curso', course.teacherName].join(' · ')}
         description={course.description ? <span className="clamp-1" title={course.description}>{course.description}</span> : undefined}
         members={members} membersLabel={`${course.studentCount + 1} miembros`}
@@ -116,7 +126,7 @@ export default function CoursePage() {
         </>}
       />
 
-      <nav className="tabs sticky" aria-label="Secciones del curso">
+      <nav ref={tabsRef} className="tabs sticky" aria-label="Secciones del curso">
         {tabs.map(t => <NavLink key={t.key} to={`/courses/${courseId}/${t.key}`} className={`tab${tab === t.key ? ' active' : ''}`}>{t.icon}{t.label}</NavLink>)}
       </nav>
 
@@ -125,6 +135,7 @@ export default function CoursePage() {
       {tab === 'people' && <PeopleTab courseId={courseId} teacher={teacher} />}
       {tab === 'grades' && <GradesTab courseId={courseId} teacher={teacher} />}
       {tab === 'attendance' && <AttendanceTab courseId={courseId} teacher={teacher} />}
+      {tab === 'files' && <FilesTab courseId={courseId} teacher={teacher} />}
       {tab === 'chat' && <ChatTab courseId={courseId} teacher={teacher} />}
       {tab === 'meeting' && <MeetingTab courseId={courseId} teacher={teacher} />}
       {tab === 'path' && <PathTab courseId={courseId} teacher={teacher} />}

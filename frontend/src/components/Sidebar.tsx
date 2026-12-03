@@ -161,7 +161,7 @@ export default function Sidebar({ width, onResize, onDrag, onCollapse, courses, 
       <span className="glide" ref={glideRef} aria-hidden="true" />
       <div className="side-head">
         <div className="menu-wrap" ref={menuRef} style={{ flex: 1 }}>
-          <button onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-haspopup="menu">KlassRoom<ChevronDown size={15} aria-hidden="true" /></button>
+          <button className="brand-btn" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-haspopup="menu">KlassRoom<ChevronDown size={15} aria-hidden="true" /></button>
           {menu && (
             <div className="dropdown left narrow" role="menu" style={{ top: 'calc(100% + 4px)', padding: 4 }}>
               <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); nav('/settings') }}><SettingsIcon size={15} aria-hidden="true" />Ajustes</button>

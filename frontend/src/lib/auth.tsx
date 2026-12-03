@@ -1,3 +1,4 @@
+import { clearBlobCache } from './blob'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStore, type AuthResponse, type Role, type User } from './api'
 
@@ -16,7 +17,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => tokenStore.get() !== null)
 
-  const logout = useCallback(() => { tokenStore.clear(); setUser(null) }, [])
+  const logout = useCallback(() => { tokenStore.clear(); clearBlobCache(); setUser(null) }, [])
 
   useEffect(() => {
     setUnauthorizedHandler(logout)

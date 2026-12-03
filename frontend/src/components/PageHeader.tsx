@@ -29,15 +29,18 @@ interface Props {
   members?: Member[]
   membersLabel?: string
   actions?: ReactNode
+  /** Imagen o banda decorativa entre las migas y el título (portada de curso). */
+  banner?: ReactNode
 }
 
 /** Cabecera de contexto del panel principal: título, descripción corta, miembros y acciones. */
-export function ContextHeader({ crumbs, eyebrow, title, description, icon, members, membersLabel, actions }: Props) {
+export function ContextHeader({ crumbs, eyebrow, title, description, icon, members, membersLabel, actions, banner }: Props) {
   const shown = (members ?? []).slice(0, 5)
   const online = (members ?? []).filter(m => m.online).length
   return (
     <header className="ctx-head">
       {crumbs && <Crumbs items={crumbs} />}
+      {banner}
       <div className="ctx-row">
         <div style={{ minWidth: 0 }}>
           {eyebrow && <p className="eyebrow">{eyebrow}</p>}

@@ -23,7 +23,7 @@ export default function Archived() {
         <div className="grid">
           {courses.map(c => (
             <div key={c.id} className="stack" style={{ gap: 8 }}>
-              <CourseCardCompact course={{ id: c.id, title: c.title, color: c.color, to: `/courses/${c.id}/stream`, subtitle: c.section ?? c.teacherName }} />
+              <CourseCardCompact course={{ id: c.id, title: c.title, color: c.color, coverVersion: c.coverVersion, to: `/courses/${c.id}/stream`, subtitle: c.section ?? c.teacherName }} />
               {user?.role === 'TEACHER' && <button onClick={async () => { await api.archiveCourse(c.id, false); toast('Curso restaurado'); load() }}>Restaurar curso</button>}
             </div>
           ))}

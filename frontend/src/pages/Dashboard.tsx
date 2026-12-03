@@ -80,7 +80,7 @@ export default function Dashboard() {
   const rows = overview ?? []
   const titleById = useMemo(() => Object.fromEntries(courses.map(c => [c.id, c])), [courses])
   const cards: CourseCardData[] = rows.map(r => ({
-    id: r.courseId, title: r.title, color: r.color, to: `/courses/${r.courseId}/stream`,
+    id: r.courseId, title: r.title, color: r.color, coverVersion: titleById[r.courseId]?.coverVersion, to: `/courses/${r.courseId}/stream`,
     subtitle: r.section ?? titleById[r.courseId]?.teacherName,
     progress: teacher ? null : progress[r.courseId] ?? null,
     progressLabel: `Competencias dominadas en ${r.title}`,

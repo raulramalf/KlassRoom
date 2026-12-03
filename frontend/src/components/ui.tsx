@@ -36,7 +36,7 @@ export function Avatar({ name, size = 'md', presence }: { name: string; size?: '
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
 /** Diálogo accesible: atrapa el foco con Tab, se cierra con Escape y devuelve el foco al elemento que lo abrió. */
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null
@@ -56,7 +56,7 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, [onClose])
   return (
     <div className="overlay" onMouseDown={onClose}>
-      <div className="modal" ref={box} role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
+      <div className={`modal${wide ? ' wide' : ''}`} ref={box} role="dialog" aria-modal="true" aria-label={title} onMouseDown={e => e.stopPropagation()}>
         <div className="row between"><h2 style={{ fontSize: 17 }}>{title}</h2><button className="ghost icon" onClick={onClose} aria-label="Cerrar"><X size={16} /></button></div>
         {children}
       </div>

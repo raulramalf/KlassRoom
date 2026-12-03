@@ -51,8 +51,8 @@ svg.lucide { flex: none; }
 /* Barra lateral */
 .sidenav { grid-row: 2; grid-column: 2; width: var(--sidebar-full); margin-right: var(--sidebar-gap); transition: opacity 0.3s ease 0.06s, transform var(--dur-layout) var(--spring-soft); position: relative; background: linear-gradient(180deg, color-mix(in srgb, var(--sidebar) 92%, #4b5ce6), var(--sidebar) 38%); color: var(--side-text); display: flex; flex-direction: column; min-width: 0; overflow: hidden; border: 1px solid var(--side-border); border-radius: var(--r-sheet); box-shadow: var(--sheet-shadow); }
 .side-head { display: flex; align-items: center; gap: var(--sp-xs); height: 48px; padding: 0 var(--sp-sm) 0 var(--sp-md); border-bottom: 1px solid var(--side-border); flex: none; }
-.side-head button { background: transparent; border: 0; color: var(--side-text); font-family: var(--font-display); font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-left: -6px; border-radius: var(--r-ctl); cursor: pointer; height: auto; }
-.side-head button:hover { background: var(--side-hover); }
+.side-head .brand-btn { background: transparent; border: 0; color: var(--side-text); font-family: var(--font-display); font-weight: 600; font-size: 18px; display: flex; align-items: center; gap: 6px; padding: 4px 6px; margin-left: -6px; border-radius: var(--r-ctl); cursor: pointer; height: auto; }
+.side-head .brand-btn:hover { background: var(--side-hover); }
 .side-search { margin: var(--sp-sm) var(--sp-sm) var(--sp-xs); height: 30px; display: flex; align-items: center; gap: var(--sp-xs); padding: 0 var(--sp-sm); border-radius: var(--r-ctl); border: 1px solid var(--side-border); background: rgba(255,255,255,.05); color: var(--side-muted); font: inherit; font-size: 13px; cursor: pointer; width: calc(100% - 24px); }
 .side-search:hover { background: var(--side-hover); }
 .side-scroll { overflow-y: auto; flex: 1; padding-bottom: var(--sp-md); }
@@ -79,7 +79,7 @@ svg.lucide { flex: none; }
 .course-av { display: grid; place-items: center; flex: none; width: 20px; height: 20px; border-radius: 6px; font-size: 10px; font-weight: 800; color: #fff; }
 .course-av.lg { width: 36px; height: 36px; border-radius: var(--r-avatar); font-size: 13px; }
 .hash { color: var(--side-muted); width: 16px; text-align: center; font-weight: 700; flex: none; }
-.side-foot { flex: none; border-top: 1px solid var(--side-border); padding: var(--sp-xs); }
+.side-foot { flex: none; border-top: 1px solid var(--side-border); padding: var(--sp-xs) 0; }
 .resizer { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; z-index: 5; background: transparent; border: 0; padding: 0; }
 .resizer:hover, .resizer:focus-visible, .resizer.drag { background: var(--ring-side); opacity: .6; }
 

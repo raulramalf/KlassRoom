@@ -175,7 +175,8 @@ public class CourseController {
         boolean owner = c.getTeacher().getId().equals(viewer.id());
         return new CourseDto(c.getId(), c.getTitle(), c.getDescription(), c.getTeacher().getName(),
             owner ? c.getJoinCode() : null, enrollments.countByCourseId(c.getId()),
-            c.getColor(), c.getSection(), c.isArchived());
+            c.getColor(), c.getSection(), c.isArchived(),
+            c.hasCover() && c.getCoverUpdatedAt() != null ? c.getCoverUpdatedAt().toEpochMilli() : null);
     }
 
     private String uniqueCode() {

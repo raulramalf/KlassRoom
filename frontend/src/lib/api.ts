@@ -5,6 +5,8 @@ export interface Course {
   id: number; title: string; description: string | null
   teacherName: string; joinCode: string | null; studentCount: number
   color: string; section: string | null; archived: boolean
+  /** Cambia con cada portada nueva; null si el curso no tiene imagen. */
+  coverVersion: number | null
 }
 export type StepStatus = 'MASTERED' | 'IN_PROGRESS' | 'UNLOCKED' | 'LOCKED'
 export interface PathStep {
@@ -50,6 +52,7 @@ const isTauri = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window
 // Navegador en dev: vacío (proxy de Vite). Vercel: URL del backend. App de escritorio sin URL: backend local.
 export type PostType = 'ANNOUNCEMENT' | 'MATERIAL'
 export interface Comment { id: number; authorId: number; authorName: string; content: string; createdAt: string }
+export interface LibraryFile { id: number; name: string; size: number; contentType: string; uploaderName: string; createdAt: string }
 export interface Attachment { id: number; name: string; size: number; contentType: string; uploaderId: number }
 export interface Post {
   id: number; type: PostType; title: string | null; content: string; linkUrl: string | null
@@ -189,6 +192,13 @@ export const api = {
     return request<Attachment>('POST', `/api/courses/${courseId}/files`, form)
   },
   deleteFile: (id: number) => request<void>('DELETE', `/api/files/${id}`),
+  library: (courseId: number) => request<LibraryFile[]>('GET', `/api/courses/${courseId}/library`),
+  uploadCover: (courseId: number, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<{ coverVersion: number }>('POST', `/api/courses/${courseId}/cover`, form)
+  },
+  removeCover: (courseId: number) => request<void>('DELETE', `/api/courses/${courseId}/cover`),
   dmConversations: () => request<Conversation[]>('GET', '/api/dm/conversations'),
   dmUnread: () => request<{ count: number }>('GET', '/api/dm/unread'),
   dmThread: (userId: number) => request<Dm[]>('GET', `/api/dm/${userId}`),
@@ -219,4 +229,29 @@ export async function downloadFile(id: number, name: string): Promise<void> {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10000)
+}
+
+/**
+ * Sube un archivo a la biblioteca del curso con progreso real (fetch no informa del envío; XMLHttpRequest sí).
+ * Devuelve la ficha del archivo o lanza un error con el mensaje del servidor.
+ */
+export function uploadLibraryFile(courseId: number, file: File, onProgress: (fraction: number) => void): Promise<LibraryFile> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    const token = tokenStore.get()
+    xhr.open('POST', `${API_BASE}/api/courses/${courseId}/library`)
+    if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+    xhr.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
+    xhr.onerror = () => reject(new ApiError(0, 'Sin conexión con el servidor'))
+    xhr.onload = () => {
+      if (xhr.status === 401 && token) onUnauthorized()
+      let body: unknown = null
+      try { body = JSON.parse(xhr.responseText) } catch { /* sin cuerpo */ }
+      if (xhr.status >= 200 && xhr.status < 300) resolve(body as LibraryFile)
+      else reject(new ApiError(xhr.status, (body as { message?: string } | null)?.message ?? `Error ${xhr.status}`))
+    }
+    const form = new FormData()
+    form.append('file', file)
+    xhr.send(form)
+  })
 }

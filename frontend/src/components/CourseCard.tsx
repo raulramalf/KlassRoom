@@ -1,5 +1,6 @@
 import { Heart, Star, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import CourseCover from './CourseCover'
 import { CourseAvatar } from './ui'
 import { ProgressBar } from './ProgressRing'
 
@@ -9,6 +10,8 @@ export interface CourseCardData {
   title: string
   to: string
   color: string
+  /** Portada del curso real (los mocks no la tienen). */
+  coverVersion?: number | null
   subtitle?: string
   /** 0–100; si falta no se muestra la barra. */
   progress?: number | null
@@ -16,13 +19,16 @@ export interface CourseCardData {
   badges?: { label: string; tone?: 'ok' | 'warn' | 'danger' | 'brand' | 'coral' }[]
 }
 
-/** Versión compacta: fila con icono, título, progreso y datos (Inicio, panel de cursos). */
+/** Tarjeta de "mis cursos": banner con la portada (o el color del curso), icono, título, progreso y datos. */
 export function CourseCardCompact({ course: c }: { course: CourseCardData }) {
   return (
-    <div className="ccard compact" data-tilt="3" style={{ ['--course' as string]: c.color }}>
-      <CourseAvatar title={c.title} color={c.color} />
-      <div className="body">
+    <div className="ccard mine" data-tilt="3" style={{ ['--course' as string]: c.color }}>
+      <CourseCover courseId={c.id} version={c.coverVersion} color={c.color} className="banner" />
+      <div className="mine-head">
+        <CourseAvatar title={c.title} color={c.color} />
         <h3><Link to={c.to}>{c.title}</Link></h3>
+      </div>
+      <div className="body">
         {c.subtitle && <span className="faint" style={{ fontSize: 12.5 }}>{c.subtitle}</span>}
         {c.progress != null && <ProgressBar value={c.progress} label={c.progressLabel ?? `Progreso de ${c.title}`} />}
         {c.badges && c.badges.length > 0 && <div className="row" style={{ gap: 4 }}>{c.badges.map(b => <span key={b.label} className={`badge ${b.tone ?? ''}`}>{b.label}</span>)}</div>}
