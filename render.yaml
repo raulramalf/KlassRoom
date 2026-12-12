@@ -32,3 +32,9 @@ services:
       # Pon aquí la URL de tu frontend en Vercel, p. ej. https://klassroom.vercel.app
       - key: CORS_ORIGINS
         sync: false
+      # Primer administrador: Render te las pedirá al crear el servicio (contraseña de 12 caracteres como mínimo).
+      # Se crea solo si no existe esa cuenta; no se usa ninguna contraseña por defecto.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
