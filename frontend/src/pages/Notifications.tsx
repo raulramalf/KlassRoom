@@ -43,7 +43,7 @@ export default function NotificationsPage() {
         <FilterPills label="Categoría" value={cat} onChange={setCat}
           options={[{ key: 'all', label: 'Todas', count: data?.length ?? 0 }, ...CATS.map(c => ({ key: c.key as Cat, label: c.label, count: counts[c.key] ?? 0 }))]} />
         <span className="grow" />
-        <label className="row" style={{ gap: 8, fontWeight: 500, color: 'var(--text)' }}><input type="checkbox" style={{ width: 16, height: 16 }} checked={onlyUnread} onChange={e => setOnlyUnread(e.target.checked)} />Solo sin leer ({unread})</label>
+        <label className="row" style={{ gap: 8, fontWeight: 500, color: 'var(--text)' }}><input type="checkbox" className="notif-check" checked={onlyUnread} onChange={e => setOnlyUnread(e.target.checked)} />Solo sin leer ({unread})</label>
       </div>
       {!data ? <Spinner /> : shown.length === 0 ? (
         <Empty icon={<Bell size={22} />}><strong>{onlyUnread ? 'Todo al día' : 'No hay notificaciones'}</strong><span>{onlyUnread ? 'No tienes notificaciones sin leer.' : 'Cuando haya novedades en tus clases, aparecerán aquí.'}</span></Empty>

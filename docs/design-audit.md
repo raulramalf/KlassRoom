@@ -143,3 +143,37 @@ entrada (opacidad y escala parciales); ahora las mediciones esperan a que termin
 
 Límites: los de siempre (no se declara conformidad WCAG; sin lectores de pantalla reales ni Safari/Firefox/móviles reales) y,
 además, el giroscopio solo se ha probado con eventos simulados y no se ha medido el coste de GPU/batería en equipos reales.
+
+## Quinta iteración — plataforma premium (inspirada en Teams y Classroom)
+
+Cambios: **paleta** índigo/azul/cian con fondo `#F8FAFC` (con los ajustes de contraste de `design-system.md`), **tipografía** Inter,
+**estructura** clásica de producto (barra lateral clara y plegable, barra superior con migas, búsqueda, ayuda, tema, notificaciones y
+perfil), **movimiento** sutil de 150–250 ms (se eliminaron el parallax, la inclinación de tarjetas y las hojas flotantes dentro de la
+app), páginas nuevas (Mis clases, Tareas, Calificaciones, Anuncios, Recursos, Notificaciones, Ayuda), **paneles por rol**, **rol de
+administrador** con tablas de datos, **calendario** mes/semana/día, **mensajes** en tres columnas con «Visto», **tareas** con rúbrica,
+formato y entregas tardías, y un diálogo de confirmación propio en lugar de `window.confirm`.
+
+| Comprobación | Resultado |
+|---|---|
+| axe-core (WCAG 2.0/2.1/2.2 A y AA + buenas prácticas): landing, acceso y las pantallas y estados interactivos de profesor, alumno y administrador (menú de fila, diálogos, formularios con errores, rúbrica…), en claro, oscuro y alto contraste | **0 incumplimientos en 144 pantallas/estados** |
+| Reflujo a 320 px, tamaño de objetivos ≥ 24 px, foco visible, espaciado de texto ampliado, zoom 200 % y colores forzados (profesor y alumno); reflujo y objetivos también en las pantallas de administración | Correcto |
+| Pruebas de extremo a extremo (Chromium, datos limpios): funcional 19 · nuevas funciones (foto, chat con imágenes, carpetas, propuestas) 42 · portadas y biblioteca 32 · administración 20 · calendario 11 · mensajes 14 · tareas con rúbrica 11 · estructura (barra lateral, menús, cajón móvil, tablet, tema, movimiento reducido) 26 | **175 comprobaciones, sin errores de consola ni respuestas 5xx** |
+| Pruebas del backend (`./mvnw test`) | 29 correctas (administración y escalada de privilegios, panel, rúbricas y entregas tardías, lectura de mensajes, administrador inicial, y las anteriores) |
+| Movimiento reducido | Cero animaciones en curso |
+
+Problemas hallados al verificar y corregidos (no se detectaron al escribir el código):
+
+- **Seguridad:** el registro aceptaba el rol desde el cliente; al añadir `ADMIN` cualquiera podía registrarse como administrador. Ahora se rechaza (403) y hay una prueba.
+- Menú de fila: la primera opción intentaba recibir el foco mientras el menú aún estaba oculto (calculando su posición), por lo que Esc y las flechas no funcionaban.
+- Texto ilegible en el panel izquierdo de la pantalla de acceso (en tema claro, usaba tokens de la barra lateral, ahora oscuros): se crearon tokens propios `--stage-*`.
+- Desbordamiento horizontal de la página en tablas con scroll: los textos `sr-only` (`position: absolute`) escapaban del contenedor porque este no era `position: relative`.
+- «Etiqueta en el nombre» (enlace de la marca), orden de encabezados (tarjetas de clase, formulario de tarea), menú en portal fuera de cualquier landmark, y contraste en oscuro (botón de peligro y texto tenue sobre fila seleccionada).
+- Objetivos táctiles por debajo de 24 px (migas de pan, enlaces de fila y de panel, etiquetas, casillas, cabeceras ordenables, eventos del calendario) y desbordamiento a 320 px en Anuncios y Ayuda.
+- El cajón móvil no se cerraba con Esc; las migas de pan se recortaban a unos pocos caracteres; los pies de las tarjetas de Explorar quedaban desalineados.
+- Una comprobación mía tenía un aserto que nunca podía fallar (`|| true`); se corrigió.
+
+Scripts de la verificación anterior retirados: los de diseño, estructura animada y movimiento de la iteración 4 probaban el raíl de espacios, el redimensionado de la barra lateral, el parallax y la inclinación de tarjetas, que ya no existen. Se sustituyeron por la prueba de estructura nueva.
+
+Límites: no se han hecho pruebas con lectores de pantalla reales, Safari, Firefox ni móviles reales; no se declara conformidad WCAG
+(axe detecta solo una parte de los problemas posibles); no se ha medido el rendimiento de GPU/batería; y **no se repitió Lighthouse** sobre la landing tras
+cambiar sus tokens (axe sí cubre la landing y el acceso en los tres temas). Las capturas de revisión se hicieron con datos de demostración.

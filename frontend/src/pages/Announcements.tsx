@@ -90,7 +90,7 @@ export default function AnnouncementsPage() {
                   </div>
                   <span className={`badge ${p.type === 'MATERIAL' ? 'info' : 'brand'}`}>{p.type === 'MATERIAL' ? 'Material' : 'Anuncio'}</span>
                 </header>
-                {p.title && <h3>{p.title}</h3>}
+                {p.title && <h2>{p.title}</h2>}
                 <p className="post-body">{p.content}</p>
                 {href && <a className="material-link" href={href} target="_blank" rel="noopener noreferrer">{href}</a>}
                 <AttachmentList items={p.attachments} />

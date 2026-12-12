@@ -140,7 +140,7 @@ export default function Sidebar({ collapsed, courses, coursesLoaded, todoCount, 
     <nav className="sidenav" aria-label="Principal" ref={navRef}>
       <span className="glide" ref={glideRef} aria-hidden="true" />
       <div className="side-head">
-        <Link to="/" className="brand-link" aria-label="KlassRoom, ir al panel"><Mark /><span className="brand-name">KlassRoom</span></Link>
+        <Link to="/" className="brand-link" aria-label={collapsed ? 'KlassRoom, ir al panel' : undefined}><Mark /><span className="brand-name">KlassRoom</span></Link>
       </div>
 
       <div className="side-scroll">

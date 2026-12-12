@@ -85,11 +85,13 @@ export function RowMenu({ label, actions }: { label: string; actions: MenuAction
     <>
       <button ref={btn} className="ghost icon" aria-label={label} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}><EllipsisVertical size={16} aria-hidden="true" /></button>
       {open && createPortal(
-        <div ref={menu} role="menu" aria-label={label} className="rowmenu" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
-          {actions.map(a => (
-            <button key={a.label} role="menuitem" className={`menu-item${a.danger ? ' danger' : ''}`} disabled={a.disabled}
-              onClick={() => { close(false); a.onSelect() }}>{a.icon}{a.label}</button>
-          ))}
+        <div role="region" aria-label={label}>
+          <div ref={menu} role="menu" aria-label={label} className="rowmenu" style={{ top: pos?.top ?? 0, left: pos?.left ?? 0, visibility: pos ? 'visible' : 'hidden' }}>
+            {actions.map(a => (
+              <button key={a.label} role="menuitem" className={`menu-item${a.danger ? ' danger' : ''}`} disabled={a.disabled}
+                onClick={() => { close(false); a.onSelect() }}>{a.icon}{a.label}</button>
+            ))}
+          </div>
         </div>, document.body)}
     </>
   )

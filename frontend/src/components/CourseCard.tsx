@@ -33,7 +33,7 @@ export function CourseCardCompact({ course: c }: { course: CourseCardData }) {
       <div className="mine-head">
         <CourseAvatar title={c.title} color={c.color} />
         <div className="mine-title">
-          <h3><Link to={c.to}>{c.title}</Link></h3>
+          <h2><Link to={c.to}>{c.title}</Link></h2>
           {c.subtitle && <span className="mine-sub">{c.subtitle}</span>}
         </div>
       </div>
@@ -75,7 +75,7 @@ export function CourseCardExpanded({ course: c, favorite, onFavorite }: { course
       <button className="fav" onClick={onFavorite} aria-pressed={favorite} aria-label={favorite ? `Quitar ${c.title} de favoritos` : `Añadir ${c.title} a favoritos`}><Heart size={16} aria-hidden="true" fill={favorite ? 'currentColor' : 'none'} /></button>
       <div className="body">
         <div className="row" style={{ gap: 4 }}><span className="badge brand">{c.category}</span><span className="badge">{c.level}</span></div>
-        <h3><Link to={`/explore/${c.slug}`}>{c.title}</Link></h3>
+        <h2><Link to={`/explore/${c.slug}`}>{c.title}</Link></h2>
         <span className="faint" style={{ fontSize: 12.5 }}>{c.instructor}</span>
         <div className="meta">
           <span className="rating"><Star size={14} aria-hidden="true" />{c.rating.toFixed(1)}<span className="faint" style={{ fontWeight: 400 }}>({c.reviews})</span></span>

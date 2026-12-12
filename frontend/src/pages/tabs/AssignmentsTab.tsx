@@ -125,7 +125,7 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
     <form onSubmit={e => void submit(e)} noValidate>
       <p className="eyebrow">Nueva tarea</p>
       <section className="form-section" aria-labelledby="fs-info">
-        <h3 id="fs-info">Información</h3>
+        <h2 id="fs-info">Información</h2>
         <Field label="Título" required error={touched ? errs.title : null}>{p => <input {...p} value={title} onChange={e => setTitle(e.target.value)} maxLength={150} />}</Field>
         <div className="row" style={{ alignItems: 'start', gap: 'var(--sp-md)' }}>
           <div style={{ minWidth: 200, flex: 1 }}><Field label="Fecha límite" required error={touched ? errs.due : null}>{p => <input {...p} type="datetime-local" value={due} onChange={e => setDue(e.target.value)} />}</Field></div>
@@ -136,7 +136,7 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
       </section>
 
       <section className="form-section" aria-labelledby="fs-score">
-        <h3 id="fs-score">Puntuación</h3>
+        <h2 id="fs-score">Puntuación</h2>
         <label className="check-row"><input type="checkbox" checked={useRubric} onChange={e => setUseRubric(e.target.checked)} />
           <span>Evaluar con una rúbrica<small>Define criterios con sus puntos; al calificar, puntuarás cada uno y la nota será la suma.</small></span></label>
         {!useRubric ? (
@@ -160,7 +160,7 @@ function NewAssignment({ courseId, comps, onCreated }: { courseId: number; comps
       </section>
 
       <section className="form-section" aria-labelledby="fs-sub">
-        <h3 id="fs-sub">Entrega</h3>
+        <h2 id="fs-sub">Entrega</h2>
         <label className="check-row"><input type="checkbox" checked={allowLate} onChange={e => setAllowLate(e.target.checked)} />
           <span>Permitir entregas tardías<small>Si lo desactivas, el alumnado no podrá entregar ni modificar su trabajo después de la fecha límite.</small></span></label>
       </section>

@@ -29,6 +29,13 @@ function AppShell() {
   const side = useSidebarState()
   const data = useWorkspaceData()
   const [drawer, setDrawer] = useState(false)
+  // Cajón móvil: Esc lo cierra y devuelve el foco al botón que lo abrió.
+  useEffect(() => {
+    if (!drawer) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setDrawer(false); document.querySelector<HTMLElement>('.menu-trigger')?.focus() } }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [drawer])
   const [boot] = useState(() => { const first = !booted; booted = true; return first })
   // Tipo de navegación para coreografiar la entrada: boot (primera) · section (otro curso/sección) · tab (otra pestaña del mismo sitio)
   const section = loc.pathname.split('/').slice(0, 3).join('/')

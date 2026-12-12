@@ -235,8 +235,8 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; padding: 1px 
 .ccard .thumb::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.18), transparent 55%); }
 .ccard .thumb > * { position: relative; z-index: 1; }
 .ccard .body { padding: var(--sp-md); display: grid; gap: 6px; flex: 1; align-content: start; }
-.ccard h3 { font-size: 15px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ccard h3 a::after { content: ''; position: absolute; inset: 0; }
+.ccard h2 { font-size: 15px; font-weight: 700; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ccard h2 a::after { content: ''; position: absolute; inset: 0; }
 .ccard .foot { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-xs); padding: 0 var(--sp-md) var(--sp-md); }
 .ccard .fav { position: absolute; top: 8px; right: 8px; z-index: 2; background: rgba(10,15,44,.62); border-color: transparent; color: #fff; border-radius: var(--r-full); width: 32px; padding: 0; }
 .ccard .fav:hover:not(:disabled) { background: rgba(10,15,44,.85); }
@@ -244,7 +244,7 @@ kbd { font-family: var(--font); font-size: 11px; font-weight: 600; padding: 1px 
 .ccard.compact { flex-direction: row; align-items: center; gap: var(--sp-sm); padding: var(--sp-sm); }
 .ccard.compact .course-av { width: 40px; height: 40px; border-radius: var(--r-avatar); font-size: 14px; }
 .ccard.compact .body { padding: 0; flex: 1; min-width: 0; }
-.ccard.compact h3 { font-size: 14px; -webkit-line-clamp: 1; }
+.ccard.compact h2 { font-size: 14px; -webkit-line-clamp: 1; }
 .ccard .price { white-space: nowrap; flex: none; }
 .ccard .meta-line { display: inline-flex; align-items: center; gap: 6px; }
 .ccard .meta-online { color: var(--ok); font-weight: 600; }

@@ -1,179 +1,132 @@
-# Sistema de diseño — «Zafiro y champán» (workspace espacial)
+# Sistema de diseño — plataforma educativa premium
 
-Capa visual de KlassRoom (web y escritorio Tauri). Estructura de espacio de trabajo (barra de espacios, barra lateral con
-canales, panel principal, panel contextual a la derecha) presentada como **hojas flotantes sobre un escenario**, con
-paleta zafiro / oro champán, tipografía serif + sans y movimiento con profundidad.
-**Solo es capa de diseño:** la lógica de negocio, la API y las rutas existentes no cambian.
+Referencias funcionales: Microsoft Teams para centros educativos (barra lateral persistente, mensajes en tres columnas)
+y Google Classroom (clases con tablón, trabajo de clase, personas y calificaciones). La identidad visual es propia.
+Fuente única de estilos: `frontend/src/styles/` (`tokens.css` → `global.css` → `motion.css` → `files.css` → `kit.css` → `landing.css`).
 
-## Qué significa «realidad aumentada» aquí
+## Principios
 
-No hay WebXR, cámara ni sensores propios: es **profundidad simulada con CSS 3D**. Concretamente:
+Profesional y consistente, jerarquía de información clara, navegación predecible, espaciado en escala de 4 px, radios
+constantes, sombras discretas, movimiento sutil (150–250 ms) y accesibilidad como requisito. Sin plantillas genéricas de
+panel, sin ilustraciones infantiles y sin degradados decorativos dentro de la aplicación (solo el escenario oscuro de la
+landing y de la pantalla de acceso).
 
-| Efecto | Dónde | Cómo se activa |
-|---|---|---|
-| Maqueta en perspectiva con capas a distinta profundidad (paralaje) | Hero de la landing | Puntero, giroscopio del móvil (donde el sistema lo entrega sin pedir permiso) y scroll (la maqueta se endereza) |
-| Anclas con punto y pulso, retícula de esquina, haz de «escaneo» y suelo de rejilla | Hero de la landing | Una sola vez al cargar (pulsos: 3 repeticiones) |
-| Tarjetas que se inclinan hacia el puntero y haz de luz que sigue al cursor | Tarjetas de curso, logros, estadísticas, tarjetas de la landing | Puntero (no en pantallas táctiles) |
-| Las hojas de la interfaz «se ensamblan» en profundidad | Aplicación | **Solo la primera vez** que se carga la app |
-| Entrada escalonada corta del contenido | Aplicación | Al cambiar de sección o de curso (no al cambiar de pestaña) |
-| Anillos y barras que se dibujan; diálogos con perspectiva y muelle | Aplicación | Al aparecer |
-| La barra lateral se desliza bajo la hoja principal; el panel derecho gana y cede espacio de forma continua | Aplicación | Ocultar/mostrar panel, abrir/cerrar panel derecho |
-| Indicador activo del menú que viaja de un enlace a otro; curso nuevo que «cae» con un destello dorado | Barra lateral | Navegar / crear o unirse a un curso |
-| Luz ambiental que deriva despacio | Escenario de la app, hero, acceso | Continuo (se detiene con «Reducir movimiento») |
+## Paleta y tokens (`styles/tokens.css`)
 
-### Principios de movimiento (por qué no se ve «pegado»)
-1. **Coreografía, no ruido.** Solo se anima lo que cambia de verdad: entrada completa una vez; cambio de sección = entrada corta
-   (3 niveles de retardo como máximo); cambio de pestaña = fundido de 160 ms. `Shell` marca `<main data-nav="boot|section|tab">`.
-2. **Física.** Los cambios de tamaño y posición usan **muelles reales**: `--spring-soft` (casi sin rebote, 385 ms, layout) y
-   `--spring-pop` (rebote visible, 400 ms, pulsaciones y apariciones). Son la solución exacta de un oscilador amortiguado
-   muestreada en `linear()`, con `cubic-bezier` de reserva. Cada uno solo se ve bien con la duración con la que asienta.
-3. **Continuidad.** Las columnas del grid (`grid-template-columns`) y los márgenes transicionan, así que nada salta: antes,
-   ocultar la barra lateral o abrir el panel derecho eran un salto de un solo fotograma (medido: 354 → 94 px; 1076 → 706 px).
-4. **Solo `transform` y `opacity`** en lo que se mueve mucho (la flotación del hero usaba `margin-top`, que fuerza layout).
-5. **Sin repeticiones por inercia.** Se eliminaron los pulsos de presencia al navegar y los relanzamientos al cambiar de pestaña.
+Se parte de la paleta de la especificación y se ajusta **solo lo necesario para cumplir contraste AA** (4,5:1 texto,
+3:1 controles). Cada desviación está medida y comentada en la cabecera de `tokens.css`.
 
-### Reducir movimiento
-- Botón **«Reducir movimiento»** (icono de órbita) en la barra superior de la app y en la barra de la landing, y opción **Ajustes → Apariencia → Movimiento**.
-- Por defecto sigue `prefers-reduced-motion` del sistema operativo. La elección se guarda (`klassroom.motion`).
-- En modo reducido: sin animaciones ni transiciones, sin inclinación ni paralaje, sin luz ambiental; el contenido queda visible y estático.
-- Los números nunca se animan (los anillos y barras se dibujan, pero el texto es siempre el valor real).
-- También se desactivan los efectos con el tema de alto contraste y con colores forzados de Windows.
-- Las animaciones continuas (luz ambiental, flotación de tarjetas del hero) quedan cubiertas por ese botón (WCAG 2.2.2).
+| Elemento | Especificación | En la app | Motivo del cambio |
+|---|---|---|---|
+| Primario / hover | `#4F46E5` / `#4338CA` | igual | — |
+| Secundario / acento | `#2563EB` / `#06B6D4` | igual (el cian se usa como relleno con texto `#083344`; como texto, `#0E7490`) | El cian como texto da poco contraste |
+| Fondo / tarjetas / texto / bordes | `#F8FAFC` / `#FFFFFF` / `#0F172A` / `#E2E8F0` | igual | — |
+| Texto secundario | `#64748B` | `#5B6B82` | `#64748B` da 4,3:1 sobre superficies grises |
+| Borde de controles | `#E2E8F0` | `#7C8CA3` (los `#E2E8F0` se mantienen en tarjetas y divisores) | Un borde de control claro da 1,2:1 (mínimo 3:1) |
+| Éxito / aviso / error | `#16A34A` / `#F59E0B` / `#EF4444` | relleno igual; **texto** `#15803D` / `#B45309` / `#B91C1C` | Esos tonos como texto no llegan a 4,5:1 |
+| Primario en oscuro | — | relleno `#818CF8` con texto `#0B1120` | Blanco sobre `#6366F1` da 4,47:1 |
 
-Motor: `src/lib/motion.ts` (delegación de eventos y `requestAnimationFrame`: coste constante aunque haya muchas tarjetas).
-Marcado en HTML, sin lógica en los componentes: `data-tilt="6"` (inclinación en grados máx.), `data-spot` (solo haz de luz) y `data-stage` (contenedor de capas con `--px/--py`).
-CSS: `src/styles/motion.css` (aplicación) y `src/styles/landing.css` (landing).
-
-## Estructura de la aplicación
-
-| Zona | Medida | Notas |
-|---|---|---|
-| Escenario | pantalla completa | Fondo azul noche con luces zafiro/oro. Las demás zonas flotan encima con 10 px de separación. |
-| `SpaceRail` | 64 px | Hoja de cristal con la marca «K» y acceso a la cuenta. Un solo espacio hasta que exista el concepto de organización. |
-| `Sidebar` | 260 px (200–360, redimensionable) | Hoja redondeada. **Ocultar:** botón en su cabecera, botón de la barra superior o `Ctrl+\`; al ocultarse queda una pestaña en el borde para volver a mostrarla. **Añadir curso:** fila «Crear un curso / Unirse a un curso» al final de la lista, «+» de la sección y «+» del rail; abren el diálogo en el sitio (sin navegar a Inicio) y el curso nuevo aparece en la lista con animación. Secciones plegables *Mis cursos* y *Mensajes*; se contrae con `Ctrl+\`. Ancho y estado se guardan en `localStorage`. El separador es `role="separator"` y se mueve con ← → Inicio Fin. Elemento activo: píldora dorada. |
-| Principal | flexible | Hoja clara (marfil) con `ContextHeader` (migas, icono, miembros, acciones). |
-| `RightPanel` | 360 px | Hoja que entra en perspectiva mientras la columna se abre, y sale con animación (sigue montada ~300 ms, `aria-hidden`). Se cierra con `Esc`; devuelve el foco a quien lo abrió. En móvil ocupa casi toda la pantalla. |
-| `Topbar` | 44 px | Sobre el escenario: atrás/adelante, buscador en píldora (`Ctrl/Cmd+K`), conexión, ayuda, movimiento, tema, notificaciones. |
-| `BottomNav` | móvil | Dock flotante de cuatro iconos; la barra lateral pasa a cajón (≤ 820 px). |
-
-Atajos: `Ctrl/Cmd+K` buscar · `Ctrl+[` / `Ctrl+]` atrás/adelante · `Ctrl+\` barra lateral · `g h`, `g e`… ir a · `?` ayuda.
+Tema **claro** (por defecto), **oscuro** completo y **alto contraste**, más densidad cómoda o compacta (*Ajustes → Apariencia*).
+Los tokens `--stage-*` son para las superficies oscuras de la landing y del acceso; `--side-*` para la barra lateral (clara).
 
 ## Tipografía
 
-| Uso | Fuente | Notas |
-|---|---|---|
-| Títulos (h1), cifras grandes, marca, landing | **Fraunces** 500/600 (+ cursiva 600) | Serif con carácter; la cursiva dorada destaca la frase clave del hero. |
-| Interfaz y texto | **Instrument Sans** 400–700 | Sans nítida a 14 px. |
+**Inter** (400/500/600/700, empaquetada con `@fontsource`). Títulos de página 28 px / 600; secciones 17–18 px / 600;
+títulos de tarjeta 15–17 px / 500–600; texto 14–15 px; secundario 12–13 px; botones 13–14 px / 500. Iconos Lucide (contorno).
 
-Empaquetadas con `@fontsource` (funcionan sin conexión; solo subconjunto latino).
+## Estructura de la aplicación (`components/Shell.tsx`)
 
-## Tokens (`frontend/src/styles/tokens.css`)
-
-Fuente única. Tema claro (por defecto), oscuro, alto contraste (`data-theme`), densidad compacta (`data-density`) y movimiento (`data-motion`).
-
-| Token | Claro | Oscuro | Uso |
-|---|---|---|---|
-| `--primary` | `#2B3A9E` zafiro | `#9DB0FF` | Acciones, enlaces, foco |
-| `--accent` / `--on-accent` | `#E8B84B` / `#2B1D00` | `#F0C75E` / `#2B1D00` | Oro champán: elemento activo, contadores, CTA de la landing. Siempre relleno con texto oscuro. |
-| `--bg` / `--panel` / `--surface` | `#FBFAF7` / `#F3F1EA` / `#FFFFFF` | `#0F1538` / `#141B45` | Hoja principal, zonas secundarias, tarjetas |
-| `--stage` | azul noche `#0A0F2C` + luces | `#060924` + luces | Escenario |
-| `--sidebar` / `--rail` | `#10173F` / `#0A0F2C` | `#0C1236` / `#060924` | Navegación |
-| `--text` / `--muted` / `--faint` | `#10142B` / `#4A5070` / `#575D7A` | `#E9EBFB` / `#AEB5DD` / `#959DCB` | Jerarquía de texto |
-| `--border-strong` | `#7E8197` | `#6A74B0` | Borde de controles (≥ 3:1) |
-| `--ok` `--warn` `--danger` `--info` | `#166534` `#92400E` `#B91C1C` `#0369A1` | tonos claros | Texto de estado (con su relleno suave) |
-
-Formas: hojas 18 px, tarjetas 14 px, controles 10 px, círculo solo para personas. Escala de 4 px. Iconos: Lucide.
-Colores de curso/avatar (todos con texto blanco ≥ 4,5:1): `#2B3A9E #0F766E #6D28D9 #BE185D #B45309 #15803D #0E7490`.
-
-### Reglas de color (accesibilidad AA)
-- El oro nunca se usa como **texto** sobre fondo claro; el relleno oro lleva `#2B1D00` (≈ 9:1).
-- Texto de estado sobre claro usa tonos profundos; los tonos vivos son relleno o punto.
-- Borde de control `#7E8197` (3:1+); `#E4E0D5` solo para divisores y tarjetas decorativas.
-- Los pares de color usados se han calculado uno a uno (75 pares, tres temas); ver «Verificación realizada».
-- Las etiquetas de las anclas AR usan fondo sólido `#10173F` con texto `#D8DDFF` (no dependen de lo que haya detrás).
-
-## Imágenes y archivos
-
-| Función | Dónde | Detalles |
-|---|---|---|
-| **Portada de curso** | Ajustes del curso (formulario), banner de la página del curso, tarjetas de Inicio y Archivo | El profesor sube una imagen (PNG/JPG/GIF/WebP, ≤ 5 MB; se valida la firma del archivo, no solo la extensión). Sin imagen se usa un degradado con el color del curso. |
-| **Pestaña «Archivos»** | Curso | Biblioteca del curso: el profesor sube **arrastrando, eligiendo o pegando una captura (Ctrl+V)**, con progreso real por archivo; todos buscan, filtran (Imágenes / Documentos / Otros), ordenan, ven en cuadrícula o lista, descargan; el profesor elimina. Los alumnos reciben un aviso al subirse algo. |
-| **Visor de imágenes** | Biblioteca y adjuntos | Ampliación con ← → y descarga. |
-| **Miniaturas en adjuntos** | Tablón, tareas y entregas | Las imágenes adjuntas se ven como miniaturas (antes solo había un chip con el nombre). |
-| **Foto de perfil** | Ajustes → Perfil; avatares de toda la app (rail, chat, personas, tablón, mensajes, cabecera del curso) | Se recorta a un cuadrado de 256 px y se reduce **en el navegador** (pesa poco y se descartan los metadatos). La ven la propia persona, su profesorado o alumnado y sus compañeros de curso; para el resto «no existe». Sin foto, iniciales de color. |
-| **Imágenes y archivos en el chat** | Chat del curso | Adjuntar con el clip, **pegar** una captura o **arrastrar** al chat; vista previa antes de enviar (máx. 4), mensajes solo con imagen, miniaturas ampliables en el visor y chips descargables para otros archivos. Llegan en tiempo real. |
-| **Carpetas** | Pestaña «Archivos» | Hasta 3 niveles, ruta navegable (migas de pan; la URL lleva `?carpeta=`, así «atrás» y los enlaces funcionan), crear/renombrar/eliminar (solo vacías), **mover** con diálogo o **arrastrando** sobre una carpeta o una miga, y búsqueda en toda la biblioteca indicando dónde está cada archivo. |
-| **Propuestas de alumnos** | Pestaña «Archivos» | Si el curso lo permite (casilla en Ajustes del curso), los alumnos proponen archivos: quedan *pendientes de aprobación*, solo los ven su autor y el profesor; el profesor los aprueba o rechaza desde «Pendientes de aprobar» y se avisa al alumno. |
-
-Detalles de implementación: las imágenes están protegidas por sesión, así que un `<img src>` no basta (no puede enviar `Authorization`);
-`lib/blob.ts` las descarga con el token y las muestra como URL local (`blob:`), con carga diferida (solo cuando entran en pantalla) y caché
-que se libera al cerrar sesión. `components/files.tsx` concentra tipos de archivo, iconos con color por tipo (tokens de estado, AA) y
-validación previa en el navegador (el servidor valida igualmente). Estilos en `styles/files.css`.
-
-Fotos de perfil: `lib/avatars.tsx` mantiene un directorio `idUsuario → versión` (`GET /api/avatars`, se refresca al volver a la ventana y cada 5 min), de modo que `<Avatar userId=…>` pide la imagen **solo si existe** (sin 404 por cada persona sin foto) y la versión sirve de caché y para refrescar al cambiarla. La visibilidad se decide en el servidor: cada persona y quienes comparten curso con ella.
-
-## Mapa de componentes
-
-`frontend/src/components/`: `Shell`, `SpaceRail`, `Sidebar`, `Topbar`, `RightPanel`, `BottomNav`, `PageHeader`
-(`Crumbs`, `ContextHeader`), `ui` (`Avatar` con `presence`, `Badge`, `ExampleTag`, botones, tabs…), `ProgressRing`
-(`ProgressRing`, `ProgressBar`), `CourseCard` (`CourseCardCompact`, `CourseCardExpanded`), `FilterBar`,
-`CurriculumAccordion`, `MessageRow`, `Composer`, `CommandPalette`, `Shortcuts`, `NotificationBell`.
-Contexto del panel derecho: `lib/rightPanel.tsx` (`useRightPanel().open(título, nodo)`).
-Movimiento: `lib/motion.ts` (`useMotion`, `setMotion`, `initSpatialFx`, `trackScrollDepth`).
-Landing: `components/landing/*` y `pages/Landing.tsx`; textos en `content/landing.ts`.
+- **Barra lateral** (264 px, plegable a 72 px con tooltips; `Ctrl+\`; recuerda su estado): marca, *Panel*, *Mis clases*
+  (con la lista de clases desplegable y «Crear/Unirse a una clase»), *Calendario*; sección *Trabajo* (Tareas, Calificaciones,
+  Anuncios); sección *Comunicación* (Mensajes, Recursos, Notificaciones); pie con *Ajustes* y el perfil. Indicador activo
+  que viaja entre enlaces. En el rol **administrador** muestra solo Panel y la sección *Administración*.
+- **Barra superior** (60 px): botón de la barra lateral, **migas de pan**, búsqueda global (`Ctrl/Cmd+K`), centro de ayuda,
+  tema claro/oscuro, notificaciones (desplegable) y menú de perfil.
+- **Contenido**: ancho máximo 1360 px, cabecera de página con título, descripción y acciones; tarjetas en rejilla de 12 columnas.
+- **Móvil (≤ 820 px)**: la barra lateral pasa a cajón (se cierra con `Esc`, con el fondo o al navegar), navegación inferior
+  (Panel, Clases, Mensajes, Menú; para administración, Panel, Usuarios, Clases, Menú) y paneles a pantalla completa.
+  **Tablet**: barra plegable y rejillas que se adaptan. Nunca hay desplazamiento horizontal de la página (las tablas anchas
+  hacen scroll dentro de su contenedor).
 
 ## Pantallas
 
-- **Landing** (`/`, sin sesión): navegación en píldora de cristal, hero espacial, datos del producto, qué es, tour con maquetas en
-  perspectiva, web vs. escritorio, descarga con detección de sistema, atajos, cursos de ejemplo, conversación de ejemplo,
-  precios, FAQ, llamada final y pie. SEO, Open Graph, JSON-LD y `robots.txt` en `index.html` y `public/`.
-- **Acceso** (`/acceso`, `?modo=registro`): tras iniciar sesión vuelve a la ruta que se intentó abrir.
-- **Inicio** (`/`, con sesión): continuar, novedades (abren el panel derecho), agenda, pendientes, mis cursos con progreso, bloques de ejemplo.
-- **Explorar** (`/explore`) y **detalle** (`/explore/:slug/:tab?`): filtros, orden, rejilla/lista, estados vacío y error; pestañas Resumen, Temario, Comunidad, Reseñas y Archivos.
+| Ruta | Contenido |
+|---|---|
+| `/` | **Panel por rol.** Profesor: clases activas, alumnos, por calificar, próximas entregas; actividad reciente, entregas recientes, rendimiento por clase, anuncios, semana. Alumno: clases, pendientes, completadas, promedio; próximos vencimientos, notas recientes, clases y progreso, anuncios, actividad, semana. Administrador: ver abajo. |
+| `/classes` | Tarjetas de clase compactas (color, materia, profesor, alumnos, actividad, progreso); activas/archivadas; crear o unirse. |
+| `/courses/:id/:tab` | Clase con portada: Tablón, Trabajo de clase, Personas, Calificaciones, Asistencia, Archivos, Chat, Reunión, Ruta, En riesgo. |
+| `/assignments` | Todas las tareas, por clase y con filtros. Alumno: Todas, Próximas, Asignadas, Entregadas, Sin entregar, Calificadas. Profesor: Todas, Próximas, Por calificar, Calificadas, Cerradas. |
+| `/grades` | Alumno: promedio, evolución, por clase, recientes, pendientes. Profesor: distribución, tabla por alumno y **exportación CSV**. |
+| `/calendar` | Vistas **mes, semana y día** (`?vista=&fecha=`), eventos y entregas, creación de eventos. |
+| `/messages` | Tres columnas: conversaciones y chats de clase · conversación (búsqueda, separadores por día, «Visto») · contacto y clases en común. |
+| `/announcements`, `/resources`, `/notifications` | Anuncios de todas las clases; biblioteca de recursos (recientes, por clase, carpetas); centro de notificaciones con categorías. |
+| `/admin/*` | Usuarios, Clases, Actividad (auditoría) y Ajustes de la institución. |
+| `/explore`, `/acceso`, `/` (sin sesión) | Catálogo (datos de ejemplo), acceso adaptado a los ajustes de la institución y landing. |
+
+### Tareas
+
+Formulario por secciones (Información, Puntuación, Entrega) con validación en línea: instrucciones con formato, adjuntos,
+**rúbrica** opcional (hasta 10 criterios; los puntos de la tarea son la suma), y **entregas tardías** permitidas o no (el
+servidor rechaza con 409 las entregas fuera de plazo si no se permiten). Al calificar con rúbrica se puntúa cada criterio y la
+nota es la suma, validada en el servidor. El alumno ve el desglose de su nota y la confirmación de su entrega con fecha.
+
+### Administración
+
+Solo rol `ADMIN` (el servidor lo exige; el cliente además redirige). Tablas con **orden, filtros, búsqueda, paginación,
+selección y acciones en lote y menú contextual por fila**; confirmación antes de desactivar o cambiar un rol. Panel con
+alumnos, profesores, clases, usuarios activos (7 y 30 días), actividad de la plataforma (14 días), analítica institucional y
+actividad administrativa reciente. Los ajustes de la institución **se aplican de verdad** en el registro (cerrarlo, restringir
+profesores, limitar a un dominio de correo). Detalles de seguridad en el README.
+
+## Componentes y patrones
+
+`components/`: `Shell`, `Sidebar`, `Topbar`, `TopbarMenus`, `NotificationBell`, `BottomNav`, `PageHeader` (publica las migas
+a la barra superior), `kit` (`StatCard`, `FilterPills`, `Panel`, `StatusBadge`, **`Field`**), `charts` (`BarChart`, `HBars`,
+`LineChart`, `Donut`), `dt` (`SortTh`, `Pager`, **`RowMenu`** en portal), `dashboard`, `rich` (**`RichText`**, `RichEditor`),
+`Tooltip`, `CommandPalette`, `Shortcuts`, `ui` (`Avatar`, `Modal`, `Spinner`, `Empty`…), `CourseCard`.
+`lib/confirm.tsx` es el diálogo de confirmación (`useConfirm()`), que sustituye a `window.confirm` en **todas** las acciones destructivas.
+
+- **Formularios**: `Field` da etiqueta, indicador de obligatorio, ayuda y error asociados por ARIA; validación en línea al enviar; botón con estado de carga.
+- **Texto con formato** (instrucciones de tareas): Markdown ligero (`**negrita**`, `*cursiva*`, listas, enlaces http/https). Se convierte en elementos de React, **nunca en HTML**.
+- **Estados**: esqueletos de carga, vacíos con icono y texto, errores en línea y avisos (toast) para éxito.
+- **Tablas**: `<caption>` para lectores de pantalla, `aria-sort`, cabeceras de fila y de columna. Los textos `sr-only` dentro de contenedores con scroll exigen `position: relative` en el contenedor (si no, ensanchan la página).
+
+## Movimiento (`styles/motion.css`, `lib/motion.ts`)
+
+Transiciones de 150–250 ms con curvas suaves: entrada de página, hover de tarjetas, desplegables, modales y avisos, barras de
+progreso y el indicador activo de la barra lateral. Sin parallax ni efectos de profundidad dentro de la aplicación.
+*Ajustes → Apariencia → Movimiento → Reducido* (o `prefers-reduced-motion`) deja **cero animaciones en curso**; el alto contraste también las apaga.
+La landing conserva su hero con profundidad (CSS 3D); no usa cámara ni WebXR.
+
+## Imágenes y archivos
+
+Portadas de clase (≤ 5 MB), biblioteca con carpetas (3 niveles), subida arrastrando/eligiendo/pegando, propuestas de alumnos
+con aprobación, adjuntos con miniaturas y visor, foto de perfil (256 px recortada en el navegador) y archivos o imágenes en el
+chat. Las imágenes están protegidas por sesión: `lib/blob.ts` las descarga con el token y las muestra como URL local con carga
+diferida. El servidor valida el contenido por los primeros bytes (no solo la extensión) y rechaza SVG.
 
 ## Datos de ejemplo — qué es real y qué no
 
-Todo lo siguiente es **ficticio** y lleva la etiqueta «Ejemplo» / «Datos de ejemplo» y un comentario `TODO: conectar con …`:
-
-| Dónde | Origen | Falta para hacerlo real |
-|---|---|---|
-| Explorar y detalle (catálogo, reseñas, comunidad, archivos) | `src/mocks/catalog.ts` | API de catálogo público e inscripción |
-| Inicio: grupos de estudio, logros, horas, racha | `src/mocks/home.ts` | Esas funcionalidades no existen aún en el backend |
-| Landing: cursos destacados, conversación, precios | `src/mocks/catalog.ts`, `src/content/landing.ts` | Cursos destacados reales y planes definidos |
-
-Para ocultar los bloques de ejemplo del Inicio: `PREVIEW_WIDGETS = false` en `src/mocks/index.ts`.
-`?estado=error` en la URL de Explorar fuerza el estado de error para revisarlo.
+Es **ficticio** y lleva la etiqueta «Ejemplo» / «Datos de ejemplo» (y un comentario `TODO: conectar con …`):
+Explorar y su detalle (`src/mocks/catalog.ts`), y en la landing los cursos destacados, la conversación y los precios
+(`src/content/landing.ts`). Todo lo demás (paneles, clases, calendario, mensajes, calificaciones, administración) usa datos reales del backend.
 
 ## Marcadores por rellenar
 
 | Marcador | Archivo | Estado |
 |---|---|---|
-| `[URL_DESCARGA_WIN/MAC/LINUX]` | `content/landing.ts` → `DOWNLOADS[].href` | Vacío: el botón muestra «Próximamente». Tamaño y versión (`APP_VERSION`) «por confirmar». |
-| `[PRECIOS]` | `content/landing.ts` → `PRICING` | Precios de ejemplo, no definidos. |
-| `[RUTAS_ACTUALES]` | `content/landing.ts` → `ROUTES` | `/acceso` y `/acceso?modo=registro`. |
+| URLs de descarga | `content/landing.ts` → `DOWNLOADS[].href` | Vacío: el botón muestra «Próximamente». |
+| Precios | `content/landing.ts` → `PRICING` | De ejemplo, sin definir. |
 | Páginas legales | `components/landing/Footer.tsx` | Sin definir. |
-| Espacios / academias | `components/SpaceRail.tsx` | Un solo espacio. |
 
-## Verificación realizada
+## Verificación realizada y límites
 
-Sobre el servidor de desarrollo y la build de producción, con Chromium (Playwright). Las mediciones esperan a que terminen las
-animaciones de entrada (≈ 1,5 s): medir a mitad de una animación da falsos resultados (opacidad y escala parciales).
+Chromium (Playwright) sobre el servidor de desarrollo y la build de producción, con datos limpios. Detalle y resultados en
+[`design-audit.md`](design-audit.md). **No** se ha probado con lectores de pantalla reales, ni en Safari, Firefox o móviles
+reales; no se declara conformidad WCAG. Las mediciones de contraste y tamaño esperan a que terminen las animaciones de entrada.
 
-| Comprobación | Resultado |
-|---|---|
-| Contrastes de la paleta (75 pares, tres temas) | Todos ≥ AA (4,5:1 texto, 3:1 controles) |
-| axe-core (WCAG 2.x A/AA + buenas prácticas): landing, acceso y todas las pantallas en claro/oscuro/alto contraste | 0 incumplimientos |
-| Lighthouse 12 sobre la landing (build de producción) — escritorio | Rendimiento 100 · Accesibilidad 100 · Buenas prácticas 100 · SEO 100 |
-| Lighthouse 12 sobre la landing — móvil (simulado) | Rendimiento 94 · Accesibilidad 100 · Buenas prácticas 100 · SEO 100 |
-| Reflujo a 320 px, zoom 200 %, espaciado de texto, foco visible, objetivos ≥ 24 px | Correcto |
-| Pruebas funcionales de extremo a extremo (archivos, chat, mensajes, búsqueda, Google Meet, presencia, atajos) | 19/19 |
-| Pruebas de diseño (landing, detección de SO, barra lateral, panel derecho y `Esc`, historial, Explorar, estados, móvil) | Correctas |
-| Pruebas de movimiento (26): paralaje con puntero y giroscopio simulado, scroll, inclinación de tarjetas y retorno, entrada animada, botón de movimiento (landing, barra superior y Ajustes), persistencia, `prefers-reduced-motion`, cero animaciones activas en modo reducido | 26/26 |
-| Pruebas de layout animado (19): ocultar/mostrar panel y abrir/cerrar panel derecho con 11–19 posiciones intermedias medidas fotograma a fotograma, indicador activo que viaja (17 posiciones) y se alinea al terminar, cambio de pestaña sin animaciones de entrada, crear curso desde el lateral sin salir de la página, curso nuevo con animación, «+» del rail para alumnos | 19/19 |
-
-**Límites:** Lighthouse y axe solo detectan una parte de los problemas; **no se declara conformidad WCAG**.
-No se ha probado con lectores de pantalla reales (NVDA, JAWS, VoiceOver), ni en Safari, Firefox o móviles reales; en particular
-el giroscopio solo se ha probado con eventos simulados (en iOS Safari el sistema exige un permiso explícito que la app no solicita,
-así que allí las capas siguen solo al puntero/scroll). La puntuación móvil de Lighthouse es simulada y varía entre ejecuciones.
-`backdrop-filter` y los desenfoques tienen coste en equipos muy modestos: «Reducir movimiento» los deja de animar, pero el cristal
-de la barra sigue. No se ha medido el consumo de batería ni de GPU en dispositivos reales.
+**Lo que el documento de especificación pedía y no está hecho:** chats **grupales** y reacciones/adjuntos en mensajes
+directos; selección de **alumnos concretos** al crear una tarea; edición de texto enriquecido tipo WYSIWYG (hay Markdown
+ligero); recuperación de contraseña por la administración; borrado de usuarios (se desactivan); varias instituciones en una
+misma instalación; compartir recursos con permisos por persona. El selector de «espacios» y el redimensionado de la barra
+lateral de la versión anterior se eliminaron.
