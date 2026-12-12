@@ -31,4 +31,12 @@ public class Assignment {
 
     @Column(nullable = false)
     private int maxPoints = 100;
+
+    /** Si es falso, no se admiten entregas pasado el plazo. */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean allowLate = true;
+
+    /** Rúbrica: JSON con la lista de criterios {title, points}; nulo si la tarea no usa rúbrica. */
+    @Column(length = 4000)
+    private String rubricJson;
 }

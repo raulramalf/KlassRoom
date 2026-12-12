@@ -4,6 +4,7 @@ import { api, type Attachment, type Post, type PostType } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { safeHref, timeAgo } from '../../lib/format'
 import { useToast } from '../../lib/toast'
+import { useConfirm } from '../../lib/confirm'
 import { AttachmentList, FilePicker } from '../../components/Attachments'
 import { Avatar, Empty, ErrorText, Spinner, useAction } from '../../components/ui'
 
@@ -57,6 +58,7 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
   const [text, setText] = useState('')
   const { busy, error, run } = useAction()
   const toast = useToast()
+  const confirm = useConfirm()
   const href = safeHref(p.linkUrl)
 
   const send = async (e: FormEvent) => {
@@ -64,7 +66,7 @@ function PostCard({ post: p, teacher, onChange }: { post: Post; teacher: boolean
     if (await run(() => api.comment(p.id, text))) { setText(''); onChange() }
   }
   const del = async () => {
-    if (!window.confirm('¿Eliminar esta publicación y sus comentarios?')) return
+    if (!(await confirm({ title: 'Eliminar publicación', danger: true, confirmLabel: 'Eliminar', message: '¿Eliminar esta publicación y sus comentarios? No se puede deshacer.' }))) return
     await api.deletePost(p.id); toast('Publicación eliminada'); onChange()
   }
 

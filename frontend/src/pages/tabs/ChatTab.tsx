@@ -6,6 +6,7 @@ import { useCourseChat } from '../../lib/chat'
 import { useAuth } from '../../lib/auth'
 import { fmtTime } from '../../lib/format'
 import { useToast } from '../../lib/toast'
+import { useConfirm } from '../../lib/confirm'
 import { AttachmentList } from '../../components/Attachments'
 import Composer from '../../components/Composer'
 import { ACCEPT, FileIcon, fileKind, rejectReason } from '../../components/files'
@@ -36,6 +37,7 @@ function withMentions(text: string) {
 export default function ChatTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
   const { user } = useAuth()
   const toast = useToast()
+  const confirm = useConfirm()
   const { messages, connected, error, send, notifyTyping, typingNames, online } = useCourseChat(courseId)
   const [text, setText] = useState('')
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null)
@@ -110,7 +112,7 @@ export default function ChatTab({ courseId, teacher }: { courseId: number; teach
                 <button aria-label="Reaccionar" title="Reaccionar" onClick={() => setPicker(p => (p === m.id ? null : m.id))}><SmilePlus size={15} aria-hidden="true" /></button>
                 <button aria-label="Responder" title="Responder" onClick={() => setReplyTo(m)}><CornerUpLeft size={15} aria-hidden="true" /></button>
                 {mine && <button aria-label="Editar" title="Editar" onClick={() => setEditing({ id: m.id, text: m.content })}><Pencil size={14} aria-hidden="true" /></button>}
-                {(mine || teacher) && <button aria-label="Eliminar" title="Eliminar" onClick={() => window.confirm('¿Eliminar este mensaje?') && act(() => api.deleteMessage(m.id))}><Trash2 size={14} aria-hidden="true" /></button>}
+                {(mine || teacher) && <button aria-label="Eliminar" title="Eliminar" onClick={async () => { if (await confirm({ title: 'Eliminar mensaje', danger: true, confirmLabel: 'Eliminar', message: '¿Eliminar este mensaje?' })) await act(() => api.deleteMessage(m.id)) }}><Trash2 size={14} aria-hidden="true" /></button>}
                 {picker === m.id && (
                   <div className="picker-pop" role="menu">
                     {REACTIONS.map(e => <button key={e} role="menuitem" onClick={() => { setPicker(null); void act(() => api.reactMessage(m.id, e)) }}>{e}</button>)}

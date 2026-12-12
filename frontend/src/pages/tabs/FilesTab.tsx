@@ -6,6 +6,7 @@ import { useAuth } from '../../lib/auth'
 import { useBlobUrl } from '../../lib/blob'
 import { fmtDate } from '../../lib/format'
 import { useToast } from '../../lib/toast'
+import { useConfirm } from '../../lib/confirm'
 import { ACCEPT, FileIcon, KIND, fileKind, fmtSize, rejectReason, type FileKind } from '../../components/files'
 import Lightbox from '../../components/Lightbox'
 import { Empty, ErrorText, Modal, Spinner, useAction } from '../../components/ui'
@@ -78,6 +79,7 @@ function MoveModal({ file, folders, onClose, onMove }: { file: LibraryFile; fold
  */
 export default function FilesTab({ courseId, teacher, studentUploads }: { courseId: number; teacher: boolean; studentUploads: boolean }) {
   const toast = useToast()
+  const confirm = useConfirm()
   const { user } = useAuth()
   const [params, setParams] = useSearchParams()
   const rawFolder = Number(params.get('carpeta'))
@@ -171,7 +173,8 @@ export default function FilesTab({ courseId, teacher, studentUploads }: { course
   const dl = (f: { id: number; name: string }) => downloadFile(f.id, f.name).catch(e => toast(e.message, 'error'))
   const remove = async (f: LibraryFile) => {
     const own = f.uploaderId === user?.id && !f.approved
-    if (!window.confirm(own ? `¿Retirar «${f.name}»?` : f.approved ? `¿Eliminar «${f.name}» de la biblioteca? Los alumnos dejarán de verlo.` : `¿Rechazar «${f.name}»? Se eliminará y se avisará a ${f.uploaderName}.`)) return
+    const verb = own ? 'Retirar' : f.approved ? 'Eliminar' : 'Rechazar'
+    if (!(await confirm({ title: `${verb} archivo`, danger: true, confirmLabel: verb, message: own ? `¿Retirar «${f.name}»?` : f.approved ? `¿Eliminar «${f.name}» de la biblioteca? Los alumnos dejarán de verlo.` : `¿Rechazar «${f.name}»? Se eliminará y se avisará a ${f.uploaderName}.` }))) return
     try { await api.deleteFile(f.id); setFiles(p => (p ?? []).filter(x => x.id !== f.id)); toast(own ? 'Archivo retirado' : f.approved ? 'Archivo eliminado' : 'Archivo rechazado') } catch (e) { fail(e, 'No se pudo eliminar') }
   }
   const approve = async (f: LibraryFile) => {
@@ -191,7 +194,7 @@ export default function FilesTab({ courseId, teacher, studentUploads }: { course
   }
   const acceptMove = (e: DragEvent) => { if (e.dataTransfer.types.includes(MOVE_TYPE)) e.preventDefault() }
   const deleteFolder = async (f: LibraryFolder) => {
-    if (!window.confirm(`¿Eliminar la carpeta «${f.name}»? Solo se puede si está vacía.`)) return
+    if (!(await confirm({ title: 'Eliminar carpeta', danger: true, confirmLabel: 'Eliminar', message: `¿Eliminar la carpeta «${f.name}»? Solo se puede si está vacía.` }))) return
     try { await api.deleteFolder(f.id); setFolders(p => p.filter(x => x.id !== f.id)); toast('Carpeta eliminada') } catch (e) { fail(e, 'No se pudo eliminar la carpeta') }
   }
 

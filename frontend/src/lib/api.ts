@@ -19,11 +19,15 @@ export interface Submission {
   id: number; assignmentId: number; studentId: number; studentName: string
   content: string; submittedAt: string; grade: number | null
   feedback: string | null; gradedAt: string | null; attachments: Attachment[]
+  /** Puntos por criterio, en el orden de la rúbrica; null si se calificó sin rúbrica. */
+  rubricScores: number[] | null
 }
+export interface RubricCriterion { title: string; points: number }
 export interface Assignment {
   id: number; title: string; description: string | null; dueDate: string; maxPoints: number
   competencyId: number | null; competencyTitle: string | null; locked: boolean
   submission: Submission | null; attachments: Attachment[]
+  allowLate: boolean; rubric: RubricCriterion[]
 }
 export type RiskLevel = 'LOW' | 'MEDIUM' | 'HIGH'
 export interface Risk {
@@ -39,7 +43,7 @@ export interface ChatMessage {
   attachments: Attachment[]
 }
 export interface ChatEvent { type: 'CREATED' | 'UPDATED'; message: ChatMessage }
-export interface Dm { id: number; senderId: number; recipientId: number; content: string; createdAt: string }
+export interface Dm { id: number; senderId: number; recipientId: number; content: string; createdAt: string; readAt: string | null }
 export interface Conversation { user: User; lastMessage: string | null; lastAt: string | null; unread: number }
 export interface SearchResult { type: 'COURSE' | 'POST' | 'ASSIGNMENT' | 'PERSON'; title: string; subtitle: string; link: string; color: string }
 export interface Meeting { url: string | null; provider: string; createUrl: string }
@@ -228,13 +232,13 @@ export const api = {
   addCompetency: (id: number, title: string, description: string, masteryThreshold: number) =>
     request<PathStep>('POST', `/api/courses/${id}/competencies`, { title, description, masteryThreshold }),
   assignments: (id: number) => request<Assignment[]>('GET', `/api/courses/${id}/assignments`),
-  createAssignment: (id: number, a: { title: string; description: string; dueDate: string; maxPoints: number; competencyId: number | null; attachmentIds?: number[] }) =>
+  createAssignment: (id: number, a: { title: string; description: string; dueDate: string; maxPoints: number; competencyId: number | null; attachmentIds?: number[]; allowLate?: boolean; rubric?: RubricCriterion[] }) =>
     request<Assignment>('POST', `/api/courses/${id}/assignments`, a),
   submit: (assignmentId: number, content: string, attachmentIds: number[] = []) =>
     request<Submission>('POST', `/api/assignments/${assignmentId}/submissions`, { content, attachmentIds }),
   submissions: (assignmentId: number) => request<Submission[]>('GET', `/api/assignments/${assignmentId}/submissions`),
-  grade: (submissionId: number, grade: number, feedback: string) =>
-    request<Submission>('PUT', `/api/submissions/${submissionId}/grade`, { grade, feedback }),
+  grade: (submissionId: number, grade: number | null, feedback: string, rubricScores?: number[]) =>
+    request<Submission>('PUT', `/api/submissions/${submissionId}/grade`, { grade, feedback, rubricScores }),
   risk: (id: number) => request<Risk[]>('GET', `/api/courses/${id}/analytics/risk`),
   messages: (id: number) => request<ChatMessage[]>('GET', `/api/courses/${id}/messages`),
   editMessage: (id: number, content: string) => request<ChatMessage>('PUT', `/api/messages/${id}`, { content }),

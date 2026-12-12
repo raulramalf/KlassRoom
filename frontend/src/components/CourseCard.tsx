@@ -83,7 +83,7 @@ export function CourseCardExpanded({ course: c, favorite, onFavorite }: { course
         </div>
       </div>
       <div className="foot">
-        <span className="meta"><Users size={14} aria-hidden="true" />{c.members} miembros · <span style={{ color: 'var(--ok)', fontWeight: 600 }}>{c.online} en línea</span></span>
+        <span className="meta"><span className="meta-line"><Users size={14} aria-hidden="true" />{c.members} miembros</span><span className="meta-online">{c.online} en línea</span></span>
         <span className="price">{c.price === 0 ? 'Gratis' : `${c.price} €`}</span>
       </div>
     </article>

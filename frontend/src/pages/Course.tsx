@@ -4,6 +4,7 @@ import { Archive, ClipboardList, Copy, FolderOpen, GraduationCap, ImagePlus, Inf
 import { api, type Course, type People } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useToast } from '../lib/toast'
+import { useConfirm } from '../lib/confirm'
 import CourseForm from '../components/CourseForm'
 import { ContextHeader } from '../components/PageHeader'
 import { useRightPanel } from '../lib/rightPanel'
@@ -35,6 +36,7 @@ export default function CoursePage() {
   const [editing, setEditing] = useState(false)
   const nav = useNavigate()
   const toast = useToast()
+  const confirm = useConfirm()
   const panel = useRightPanel()
   const [people, setPeople] = useState<People | null>(null)
   const [online, setOnline] = useState<Set<number>>(new Set())
@@ -71,13 +73,13 @@ export default function CoursePage() {
   ]
 
   const leave = async () => {
-    if (!window.confirm(`¿Abandonar «${course.title}»? Podrás volver a unirte con el código.`)) return
+    if (!(await confirm({ title: 'Abandonar curso', danger: true, confirmLabel: 'Abandonar', message: <>¿Abandonar <strong>{course.title}</strong>? Podrás volver a unirte con el código.</> }))) return
     await api.leaveCourse(courseId)
     toast('Has abandonado el curso')
     nav('/')
   }
   const archive = async () => {
-    if (!window.confirm(`¿Archivar «${course.title}»? Dejará de aparecer en Inicio, pero no se borra nada.`)) return
+    if (!(await confirm({ title: 'Archivar curso', danger: true, confirmLabel: 'Archivar', message: <>¿Archivar <strong>{course.title}</strong>? Dejará de aparecer en tu panel, pero no se borra nada y puedes restaurarlo.</> }))) return
     await api.archiveCourse(courseId, true)
     toast('Curso archivado')
     nav('/')

@@ -32,4 +32,8 @@ public class Submission {
     private String feedback;
 
     private Instant gradedAt;
+
+    /** Puntos por criterio de la rúbrica (JSON, en el orden de los criterios); nulo si se calificó sin rúbrica. */
+    @Column(length = 1000)
+    private String rubricScores;
 }

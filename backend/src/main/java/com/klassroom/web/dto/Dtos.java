@@ -69,19 +69,27 @@ public final class Dtos {
         @NotNull Instant dueDate,
         @Min(1) @Max(1000) Integer maxPoints,
         Long competencyId,
-        List<Long> attachmentIds) {}
+        List<Long> attachmentIds,
+        Boolean allowLate,
+        @Valid @Size(max = 10) List<RubricCriterion> rubric) {}
+
+    /** Criterio de rúbrica: nombre y puntos máximos. La suma de los criterios debe igualar los puntos de la tarea. */
+    public record RubricCriterion(@NotBlank @Size(max = 100) String title, @Min(1) @Max(1000) int points) {}
 
     public record AssignmentDto(Long id, String title, String description, Instant dueDate,
                                 int maxPoints, Long competencyId, String competencyTitle,
-                                boolean locked, SubmissionDto submission, List<AttachmentDto> attachments) {}
+                                boolean locked, SubmissionDto submission, List<AttachmentDto> attachments,
+                                boolean allowLate, List<RubricCriterion> rubric) {}
 
     public record SubmissionRequest(@Size(max = 10000) String content, List<Long> attachmentIds) {}
 
-    public record GradeRequest(@NotNull @Min(0) Integer grade, @Size(max = 2000) String feedback) {}
+    /** Con rúbrica: rubricScores (un valor por criterio) y la nota se calcula como su suma; sin rúbrica: grade. */
+    public record GradeRequest(@Min(0) Integer grade, @Size(max = 2000) String feedback, @Size(max = 10) List<@Min(0) Integer> rubricScores) {}
 
     public record SubmissionDto(Long id, Long assignmentId, Long studentId, String studentName,
                                 String content, Instant submittedAt, Integer grade,
-                                String feedback, Instant gradedAt, List<AttachmentDto> attachments) {}
+                                String feedback, Instant gradedAt, List<AttachmentDto> attachments,
+                                List<Integer> rubricScores) {}
 
     // ---- Analítica ----
     public record RiskDto(Long studentId, String studentName, int riskScore, RiskLevel level,
@@ -107,7 +115,8 @@ public final class Dtos {
 
     // ---- Mensajes privados ----
     public record DmRequest(@NotBlank @Size(max = 2000) String content) {}
-    public record DmDto(Long id, Long senderId, Long recipientId, String content, Instant createdAt) {}
+    /** readAt: cuándo lo abrió el destinatario (confirmación de lectura); nulo si aún no. */
+    public record DmDto(Long id, Long senderId, Long recipientId, String content, Instant createdAt, Instant readAt) {}
     public record ConversationDto(UserDto user, String lastMessage, Instant lastAt, long unread) {}
     public record UnreadDto(long count) {}
 

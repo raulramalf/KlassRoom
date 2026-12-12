@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ExternalLink, Megaphone, Trash2, Video } from 'lucide-react'
 import { api, type Meeting } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { useConfirm } from '../../lib/confirm'
 import { Empty, ErrorText, Spinner, useAction } from '../../components/ui'
 
 /** Videollamada del curso con Google Meet. KlassRoom guarda el enlace; el vídeo lo gestiona Google. */
@@ -11,6 +12,7 @@ export default function MeetingTab({ courseId, teacher }: { courseId: number; te
   const save = useAction()
   const other = useAction()
   const toast = useToast()
+  const confirm = useConfirm()
   useEffect(() => { api.meeting(courseId).then(setMeeting) }, [courseId])
 
   if (!meeting) return <Spinner />
@@ -20,7 +22,7 @@ export default function MeetingTab({ courseId, teacher }: { courseId: number; te
     if (m) { setMeeting(m); setLink(''); toast('Enlace de Google Meet guardado') }
   }
   const onClear = async () => {
-    if (!window.confirm('¿Quitar el enlace de Google Meet de este curso?')) return
+    if (!(await confirm({ title: 'Quitar el enlace', danger: true, confirmLabel: 'Quitar', message: '¿Quitar el enlace de Google Meet de este curso?' }))) return
     const m = await other.run(() => api.clearMeeting(courseId))
     if (m) { setMeeting(m); toast('Enlace eliminado') }
   }

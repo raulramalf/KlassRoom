@@ -88,6 +88,16 @@ public class AssignmentController {
         a.setDescription(req.description());
         a.setDueDate(req.dueDate());
         if (req.maxPoints() != null) a.setMaxPoints(req.maxPoints());
+        if (req.allowLate() != null) a.setAllowLate(req.allowLate());
+        if (req.rubric() != null && !req.rubric().isEmpty()) {
+            int sum = req.rubric().stream().mapToInt(RubricCriterion::points).sum();
+            // Con rúbrica, los puntos de la tarea son la suma de los criterios (si se indicaron, deben coincidir).
+            if (req.maxPoints() != null && req.maxPoints() != sum) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Los puntos de la rúbrica suman " + sum + " y deben coincidir con los de la tarea (" + req.maxPoints() + ")");
+            }
+            a.setMaxPoints(sum);
+            a.setRubricJson(writeJson(req.rubric().stream().map(c -> new RubricCriterion(c.title().trim(), c.points())).toList()));
+        }
         if (req.competencyId() != null) {
             Competency c = competencies.findById(req.competencyId())
                 .filter(x -> x.getCourse().getId().equals(courseId))
@@ -123,6 +133,9 @@ public class AssignmentController {
             }
         }
 
+        if (!a.isAllowLate() && Instant.now().isAfter(a.getDueDate())) {
+            throw new ApiException(HttpStatus.CONFLICT, "El plazo ha terminado y esta tarea no admite entregas tardías");
+        }
         Submission s = submissions.findByAssignmentIdAndStudentId(id, me.id()).orElseGet(Submission::new);
         if (s.getGrade() != null) {
             throw new ApiException(HttpStatus.CONFLICT, "La entrega ya está calificada y no se puede modificar");
@@ -164,11 +177,31 @@ public class AssignmentController {
         Submission s = submissions.findById(id)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Entrega no encontrada"));
         access.requireTeacher(s.getAssignment().getCourse().getId(), CurrentUser.get());
-        if (req.grade() > s.getAssignment().getMaxPoints()) {
+        List<RubricCriterion> rubric = readRubric(s.getAssignment());
+        int grade;
+        if (!rubric.isEmpty() && req.rubricScores() != null) {
+            if (req.rubricScores().size() != rubric.size()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Indica la puntuación de cada criterio de la rúbrica");
+            }
+            grade = 0;
+            for (int i = 0; i < rubric.size(); i++) {
+                int pts = req.rubricScores().get(i);
+                if (pts > rubric.get(i).points()) {
+                    throw new ApiException(HttpStatus.BAD_REQUEST, "«" + rubric.get(i).title() + "» no puede superar " + rubric.get(i).points() + " puntos");
+                }
+                grade += pts;
+            }
+            s.setRubricScores(writeJson(req.rubricScores()));
+        } else {
+            if (req.grade() == null) throw new ApiException(HttpStatus.BAD_REQUEST, "Indica la nota");
+            grade = req.grade();
+            s.setRubricScores(null);
+        }
+        if (grade > s.getAssignment().getMaxPoints()) {
             throw new ApiException(HttpStatus.BAD_REQUEST,
                 "La nota no puede superar " + s.getAssignment().getMaxPoints() + " puntos");
         }
-        s.setGrade(req.grade());
+        s.setGrade(grade);
         s.setFeedback(req.feedback());
         s.setGradedAt(Instant.now());
         Submission saved = submissions.save(s);
@@ -182,6 +215,25 @@ public class AssignmentController {
 
     // ---------- helpers ----------
 
+    private static final com.fasterxml.jackson.databind.ObjectMapper JSON = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    private static String writeJson(Object o) {
+        try { return JSON.writeValueAsString(o); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException(e); }
+    }
+
+    private static List<RubricCriterion> readRubric(Assignment a) {
+        if (a.getRubricJson() == null || a.getRubricJson().isBlank()) return List.of();
+        try { return JSON.readValue(a.getRubricJson(), new com.fasterxml.jackson.core.type.TypeReference<List<RubricCriterion>>() {}); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) { return List.of(); }
+    }
+
+    private static List<Integer> readScores(Submission s) {
+        if (s.getRubricScores() == null || s.getRubricScores().isBlank()) return null;
+        try { return JSON.readValue(s.getRubricScores(), new com.fasterxml.jackson.core.type.TypeReference<List<Integer>>() {}); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) { return null; }
+    }
+
     private Map<Long, StepStatus> statusByCompetency(Long courseId, List<Assignment> asg,
                                                      java.util.Collection<Submission> mine) {
         List<PathStep> steps = pathService.compute(
@@ -192,12 +244,12 @@ public class AssignmentController {
     private static AssignmentDto toDto(Assignment a, boolean locked, SubmissionDto sub, List<AttachmentDto> atts) {
         Competency c = a.getCompetency();
         return new AssignmentDto(a.getId(), a.getTitle(), a.getDescription(), a.getDueDate(), a.getMaxPoints(),
-            c == null ? null : c.getId(), c == null ? null : c.getTitle(), locked, sub, atts);
+            c == null ? null : c.getId(), c == null ? null : c.getTitle(), locked, sub, atts, a.isAllowLate(), readRubric(a));
     }
 
     private static SubmissionDto toDto(Submission s, List<AttachmentDto> atts) {
         return new SubmissionDto(s.getId(), s.getAssignment().getId(), s.getStudent().getId(),
             s.getStudent().getName(), s.getContent(), s.getSubmittedAt(), s.getGrade(),
-            s.getFeedback(), s.getGradedAt(), atts);
+            s.getFeedback(), s.getGradedAt(), atts, readScores(s));
     }
 }

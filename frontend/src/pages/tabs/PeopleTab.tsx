@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type ImportResult, type People } from '../../lib/api'
 import { useToast } from '../../lib/toast'
+import { useConfirm } from '../../lib/confirm'
 import { Avatar, ErrorText, Spinner, useAction } from '../../components/ui'
 
 export default function PeopleTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
@@ -10,6 +11,7 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
   const [result, setResult] = useState<ImportResult | null>(null)
   const imp = useAction()
   const toast = useToast()
+  const confirm = useConfirm()
   const load = useCallback(() => { api.people(courseId).then(setData) }, [courseId])
   useEffect(load, [load])
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function PeopleTab({ courseId, teacher }: { courseId: number; tea
               <Avatar name={s.name} userId={s.id} presence={online.has(s.id) ? 'online' : 'off'} />
               <div className="grow"><div>{s.name}{online.has(s.id) && <span className="sr-only">, en línea</span>}</div>{teacher && <small className="faint">{s.email}</small>}</div>
               {teacher && <button className="ghost small danger" onClick={async () => {
-                if (!window.confirm(`¿Quitar a ${s.name} del curso? Sus entregas se conservan.`)) return
+                if (!(await confirm({ title: 'Quitar del curso', danger: true, confirmLabel: 'Quitar', message: <>¿Quitar a <strong>{s.name}</strong> del curso? Sus entregas se conservan.</> }))) return
                 await api.removeStudent(courseId, s.id); toast('Alumno eliminado del curso'); load()
               }}>Quitar</button>}
             </div>

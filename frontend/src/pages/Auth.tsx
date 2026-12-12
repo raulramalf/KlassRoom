@@ -1,8 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import type { Role } from '../lib/api'
+import { api, type Institution, type Role } from '../lib/api'
 import { usePageTitle } from '../lib/title'
 import { ErrorText, Mark, useAction } from '../components/ui'
 
@@ -22,17 +22,24 @@ export default function AuthPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const { busy, error, run } = useAction()
+  // Ajustes de la institución (nombre, si el registro está abierto…). Si no se pueden leer, se asume lo permisivo: el servidor decide igualmente.
+  const [inst, setInst] = useState<Institution | null>(null)
+  useEffect(() => { api.institution().then(setInst).catch(() => {}) }, [])
+  const closed = inst?.registrationOpen === false
+  const teacherBlocked = inst?.teacherSignup === false
+  useEffect(() => { if (closed) setMode('login') }, [closed])
+  useEffect(() => { if (teacherBlocked) setRole('STUDENT') }, [teacherBlocked])
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
     void run(() => (mode === 'login' ? login(email, password) : register(name, email, password, role)))
   }
-  const fillDemo = (who: 'profe' | 'ana') => { setMode('login'); setEmail(`${who}@klassroom.dev`); setPassword('klassroom123') }
+  const fillDemo = (who: 'profe' | 'ana' | 'admin') => { setMode('login'); setEmail(`${who}@klassroom.dev`); setPassword('klassroom123') }
 
   return (
     <main className="auth">
       <section className="auth-hero" aria-labelledby="hero-title">
-        <Link to="/" className="auth-brand"><Mark />KlassRoom</Link>
+        <Link to="/" className="auth-brand"><Mark />{inst?.name || 'KlassRoom'}</Link>
         <h1 id="hero-title">Aprende en equipo, no a solas</h1>
         <ol className="auth-points">
           {POINTS.map(([n, t, d]) => <li key={n}><span className="n" aria-hidden="true">{n}</span><div><strong>{t}</strong><p>{d}</p></div></li>)}
@@ -42,20 +49,24 @@ export default function AuthPage() {
         <form className="card auth-card stack" onSubmit={submit} style={{ gap: 16 }}>
           <Link to="/" className="muted row" style={{ gap: 4, fontSize: 13 }}><ArrowLeft size={14} aria-hidden="true" />Volver a la página principal</Link>
           <h2 id="form-title">{mode === 'login' ? 'Accede a tu espacio' : 'Crea tu cuenta'}</h2>
-          <div className="segmented" role="group" aria-label="Modo de acceso">
-            <button type="button" aria-pressed={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Entrar</button>
-            <button type="button" aria-pressed={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>Crear cuenta</button>
-          </div>
+          {closed ? <p className="faint" role="note">El registro público está cerrado. Pide tu cuenta a la administración de {inst?.name || 'tu institución'}.</p> : (
+            <div className="segmented" role="group" aria-label="Modo de acceso">
+              <button type="button" aria-pressed={mode === 'login'} className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>Entrar</button>
+              <button type="button" aria-pressed={mode === 'register'} className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>Crear cuenta</button>
+            </div>
+          )}
           {mode === 'register' && (
             <>
               <label>Nombre completo<input value={name} onChange={e => setName(e.target.value)} required maxLength={100} autoComplete="name" /></label>
               <div className="segmented" role="group" aria-label="Tipo de cuenta">
                 <button type="button" aria-pressed={role === 'STUDENT'} className={role === 'STUDENT' ? 'on' : ''} onClick={() => setRole('STUDENT')}>Soy alumno</button>
-                <button type="button" aria-pressed={role === 'TEACHER'} className={role === 'TEACHER' ? 'on' : ''} onClick={() => setRole('TEACHER')}>Soy profesor</button>
+                <button type="button" aria-pressed={role === 'TEACHER'} className={role === 'TEACHER' ? 'on' : ''} disabled={teacherBlocked} onClick={() => setRole('TEACHER')}>Soy profesor</button>
               </div>
+              {teacherBlocked && <p className="faint">Las cuentas de profesor las crea la administración.</p>}
             </>
           )}
-          <label>Correo electrónico<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" /></label>
+          <label>Correo electrónico<input type="email" value={email} onChange={e => setEmail(e.target.value)} required autoComplete="email" aria-describedby={mode === 'register' && inst?.emailDomain ? 'dom-hint' : undefined} /></label>
+          {mode === 'register' && inst?.emailDomain && <p id="dom-hint" className="faint">Solo se admiten correos @{inst.emailDomain}.</p>}
           <label>Contraseña
             <input type="password" value={password} onChange={e => setPassword(e.target.value)} required minLength={mode === 'register' ? 8 : 1}
               autoComplete={mode === 'login' ? 'current-password' : 'new-password'} aria-describedby={mode === 'register' ? 'pw-hint' : undefined} />
@@ -67,6 +78,7 @@ export default function AuthPage() {
             Datos de demostración (backend en modo dev):{' '}
             <button type="button" className="ghost small" onClick={() => fillDemo('profe')}>Profesor</button>
             <button type="button" className="ghost small" onClick={() => fillDemo('ana')}>Alumna</button>
+            <button type="button" className="ghost small" onClick={() => fillDemo('admin')}>Administración</button>
           </div>
         </form>
       </section>

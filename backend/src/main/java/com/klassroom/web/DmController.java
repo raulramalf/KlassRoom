@@ -114,6 +114,6 @@ public class DmController {
     private static UserDto toDto(User u) { return new UserDto(u.getId(), u.getName(), u.getEmail(), u.getRole()); }
 
     private static DmDto toDto(DirectMessage m) {
-        return new DmDto(m.getId(), m.getSender().getId(), m.getRecipient().getId(), m.getContent(), m.getCreatedAt());
+        return new DmDto(m.getId(), m.getSender().getId(), m.getRecipient().getId(), m.getContent(), m.getCreatedAt(), m.getReadAt());
     }
 }
