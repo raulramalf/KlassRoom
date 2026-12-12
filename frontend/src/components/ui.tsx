@@ -23,7 +23,7 @@ export function CourseAvatar({ title, color, size = 'md' }: { title: string; col
   return <span className={`course-av${size === 'lg' ? ' lg' : ''}`} style={{ background: color }} aria-hidden="true">{initials}</span>
 }
 
-const AVATAR_COLORS = ['#2B3A9E', '#0F766E', '#6D28D9', '#BE185D', '#B45309', '#15803D', '#0E7490']
+const AVATAR_COLORS = ['#4F46E5', '#2563EB', '#0E7490', '#15803D', '#B45309', '#BE185D', '#6D28D9']
 /** Persona con iniciales o, si tiene foto de perfil y la puedo ver (se indica `userId`), su foto. */
 export function Avatar({ name, size = 'md', presence, userId }: { name: string; size?: 'sm' | 'md' | 'lg' | 'xl'; presence?: 'online' | 'off'; userId?: number }) {
   const { versions } = useAvatars()

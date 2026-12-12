@@ -1,26 +1,12 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { Archive, CalendarDays, ChevronDown, CircleCheck, Compass, House, LogOut, MessageSquare, PanelLeftClose, Plus, Search, Settings as SettingsIcon } from 'lucide-react'
-import type { Conversation, Course } from '../lib/api'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Link, NavLink, useLocation } from 'react-router-dom'
+import { BookOpen, Bell, CalendarDays, ChevronDown, ClipboardList, FolderOpen, GraduationCap, History, House, Megaphone, MessageSquare, Plus, Settings as SettingsIcon, SlidersHorizontal, Star, Users } from 'lucide-react'
+import type { Course } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { SIDEBAR_MAX, SIDEBAR_MIN, useSectionOpen } from '../lib/shellState'
+import { useSectionOpen } from '../lib/shellState'
 import { useNewCourse } from './NewCourse'
-import { Avatar, useDismiss } from './ui'
-
-interface Props {
-  width: number
-  onResize: (n: number) => void
-  onDrag: (dragging: boolean) => void
-  onCollapse: () => void
-  courses: Course[]
-  coursesLoaded: boolean
-  todoCount: number
-  dmUnread: number
-  conversations: Conversation[]
-  online: Set<number>
-  onSearch: () => void
-  onHelp: () => void
-}
+import Tooltip from './Tooltip'
+import { Avatar, Mark } from './ui'
 
 /** Posición de un elemento respecto a la barra lateral, a partir del layout (no del bounding box: inmune a transformaciones). */
 function offsetIn(el: HTMLElement, root: HTMLElement) {
@@ -86,57 +72,50 @@ function useActiveGlide(nav: RefObject<HTMLElement>, glide: RefObject<HTMLElemen
   }, [nav, place])
 }
 
-function Item({ to, end, icon, children, count, countLabel, unread }: { to: string; end?: boolean; icon: ReactNode; children: ReactNode; count?: number; countLabel?: string; unread?: boolean }) {
+
+interface ItemProps { to: string; end?: boolean; icon: ReactNode; label: string; collapsed: boolean; count?: number; countLabel?: string; unread?: boolean }
+
+/** Elemento de navegación con icono, etiqueta, contador opcional y tooltip cuando la barra está plegada. */
+function Item({ to, end, icon, label, collapsed, count, countLabel, unread }: ItemProps) {
   return (
     <li>
-      <NavLink to={to} end={end} className={`nav-link${unread ? ' unread' : ''}`}>
-        {icon}<span className="grow">{children}</span>
-        {count ? <span className="count">{count > 99 ? '99+' : count}<span className="sr-only"> {countLabel}</span></span> : null}
-      </NavLink>
+      <Tooltip label={label} disabled={!collapsed}>
+        <NavLink to={to} end={end} className={`nav-link${unread ? ' unread' : ''}`} aria-label={collapsed ? label : undefined}>
+          {icon}<span className="nav-label">{label}</span>
+          {count ? <span className="count">{count > 99 ? '99+' : count}<span className="sr-only"> {countLabel}</span></span> : null}
+        </NavLink>
+      </Tooltip>
     </li>
   )
 }
 
-function Section({ id, title, onAdd, addLabel, children }: { id: string; title: string; onAdd?: () => void; addLabel?: string; children: ReactNode }) {
-  const [open, toggle] = useSectionOpen(id)
+function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <div className="side-section">
-      <div className="side-title">
-        <button className="toggle" aria-expanded={open} aria-controls={`sec-${id}`} onClick={toggle}><ChevronDown size={14} aria-hidden="true" />{title}</button>
-        {onAdd && <button className="add" onClick={onAdd} aria-label={addLabel} title={addLabel}><Plus size={15} aria-hidden="true" /></button>}
-      </div>
-      {open && <div id={`sec-${id}`}>{children}</div>}
+    <div className="side-group" role="group" aria-label={title}>
+      {title && <h2 className="side-group-title">{title}</h2>}
+      <ul className="nav-list">{children}</ul>
     </div>
   )
 }
 
-/** Barra lateral (200–360 px, redimensionable): navegación, cursos como canales, mensajes con presencia. */
-export default function Sidebar({ width, onResize, onDrag, onCollapse, courses, coursesLoaded, todoCount, dmUnread, conversations, online, onSearch, onHelp }: Props) {
-  const { user, logout } = useAuth()
-  const nav = useNavigate()
+interface Props {
+  collapsed: boolean
+  courses: Course[]
+  coursesLoaded: boolean
+  todoCount: number
+  dmUnread: number
+}
+
+const ROLE: Record<string, string> = { TEACHER: 'Profesor', STUDENT: 'Alumno', ADMIN: 'Administrador' }
+
+/** Barra lateral de navegación: marca, secciones, clases del usuario y perfil. Plegable a una columna de iconos. */
+export default function Sidebar({ collapsed, courses, coursesLoaded, todoCount, dmUnread }: Props) {
+  const { user } = useAuth()
   const teacher = user?.role === 'TEACHER'
   const newCourse = useNewCourse()
   const navRef = useRef<HTMLElement>(null)
   const glideRef = useRef<HTMLSpanElement>(null)
-  const [menu, setMenu] = useState(false)
-  const closeMenu = useCallback(() => setMenu(false), [])
-  const menuRef = useDismiss<HTMLDivElement>(menu, closeMenu)
-  const [drag, setDrag] = useState(false)
-  const startX = useRef(0)
-  const startW = useRef(width)
-
-  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    startX.current = e.clientX; startW.current = width; setDrag(true); onDrag(true)
-    e.currentTarget.setPointerCapture(e.pointerId)
-  }
-  const endDrag = () => { setDrag(false); onDrag(false) }
-  const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => { if (drag) onResize(startW.current + e.clientX - startX.current) }
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'ArrowLeft') { e.preventDefault(); onResize(width - 16) }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); onResize(width + 16) }
-    else if (e.key === 'Home') { e.preventDefault(); onResize(SIDEBAR_MIN) }
-    else if (e.key === 'End') { e.preventDefault(); onResize(SIDEBAR_MAX) }
-  }
+  const [classesOpen, toggleClasses] = useSectionOpen('clases')
 
   // Cursos que acaban de aparecer (crear / unirse): entran con animación. Los de la carga inicial no.
   const [seen, setSeen] = useState<Set<number> | null>(null)
@@ -151,84 +130,87 @@ export default function Sidebar({ width, onResize, onDrag, onCollapse, courses, 
     const t = window.setTimeout(() => setFreshIds([]), 2200)
     return () => window.clearTimeout(t)
   }, [freshIds])
-  useActiveGlide(navRef, glideRef, [courses.length, conversations.length, width])
+  useActiveGlide(navRef, glideRef, [courses.length, collapsed, classesOpen])
 
-  const inbox = conversations.filter(c => c.lastAt || c.unread > 0).slice(0, 6)
-  const shown = inbox.length > 0 ? inbox : conversations.slice(0, 4)
-
+  const icon = (I: typeof House) => <I size={18} aria-hidden="true" />
+  if (!user) return null
+  const classesLabel = teacher ? 'Mis clases' : 'Mis clases'
+  const admin = user.role === 'ADMIN'
   return (
     <nav className="sidenav" aria-label="Principal" ref={navRef}>
       <span className="glide" ref={glideRef} aria-hidden="true" />
       <div className="side-head">
-        <div className="menu-wrap" ref={menuRef} style={{ flex: 1 }}>
-          <button className="brand-btn" onClick={() => setMenu(m => !m)} aria-expanded={menu} aria-haspopup="menu">KlassRoom<ChevronDown size={15} aria-hidden="true" /></button>
-          {menu && (
-            <div className="dropdown left narrow" role="menu" style={{ top: 'calc(100% + 4px)', padding: 4 }}>
-              <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); nav('/settings') }}><SettingsIcon size={15} aria-hidden="true" />Ajustes</button>
-              <button className="menu-item" role="menuitem" onClick={() => { setMenu(false); onHelp() }}>Atajos de teclado</button>
-              <button className="menu-item" role="menuitem" onClick={logout}><LogOut size={15} aria-hidden="true" />Cerrar sesión</button>
-            </div>
-          )}
-        </div>
-        <button className="side-collapse" title="Ocultar panel (Ctrl+\)" onClick={onCollapse} aria-label="Ocultar panel de cursos"><PanelLeftClose size={16} aria-hidden="true" /></button>
+        <Link to="/" className="brand-link" aria-label="KlassRoom, ir al panel"><Mark /><span className="brand-name">KlassRoom</span></Link>
       </div>
 
-      <button className="side-search" onClick={onSearch}><Search size={14} aria-hidden="true" /><span>Buscar</span><kbd aria-hidden="true" style={{ marginLeft: 'auto' }}>Ctrl K</kbd></button>
-
       <div className="side-scroll">
-        <ul className="nav-list" aria-label="Navegación">
-          <Item to="/" end icon={<House size={16} aria-hidden="true" />}>Inicio</Item>
-          <Item to="/explore" icon={<Compass size={16} aria-hidden="true" />}>Explorar</Item>
-          <Item to="/calendar" icon={<CalendarDays size={16} aria-hidden="true" />}>Calendario</Item>
-          <Item to="/todo" icon={<CircleCheck size={16} aria-hidden="true" />} count={todoCount} countLabel={teacher ? 'por calificar' : 'pendientes'} unread={todoCount > 0}>{teacher ? 'Por calificar' : 'Pendientes'}</Item>
-        </ul>
+        {admin ? (
+          <>
+        <Group>
+          <Item to="/" end icon={icon(House)} label="Panel" collapsed={collapsed} />
+        </Group>
+        <Group title="Administración">
+          <Item to="/admin/users" icon={icon(Users)} label="Usuarios" collapsed={collapsed} />
+          <Item to="/admin/courses" icon={icon(BookOpen)} label="Clases" collapsed={collapsed} />
+          <Item to="/admin/audit" icon={icon(History)} label="Actividad" collapsed={collapsed} />
+          <Item to="/admin/settings" icon={icon(SlidersHorizontal)} label="Ajustes de la institución" collapsed={collapsed} />
+        </Group>
+          </>
+        ) : (
+          <>
+        <Group>
+          <Item to="/" end icon={icon(House)} label="Panel" collapsed={collapsed} />
+          <li>
+            <div className="nav-split">
+              <Tooltip label={classesLabel} disabled={!collapsed}>
+                <NavLink to="/classes" end className="nav-link" aria-label={collapsed ? classesLabel : undefined}>{icon(GraduationCap)}<span className="nav-label">{classesLabel}</span></NavLink>
+              </Tooltip>
+              {!collapsed && courses.length > 0 && (
+                <button className="nav-toggle" aria-expanded={classesOpen} aria-controls="sub-clases" aria-label={classesOpen ? 'Ocultar mis clases' : 'Mostrar mis clases'} onClick={toggleClasses}>
+                  <ChevronDown size={15} aria-hidden="true" className="chev" />
+                </button>
+              )}
+            </div>
+            {!collapsed && classesOpen && (
+              <ul className="sublist" id="sub-clases" aria-label="Mis clases">
+                {courses.map(c => (
+                  <li key={c.id} className={freshIds.includes(c.id) ? 'fresh' : undefined}>
+                    <NavLink to={`/courses/${c.id}`} className="nav-link" title={c.title}>
+                      <span className="cdot" style={{ background: c.color }} aria-hidden="true" /><span className="nav-label">{c.title}</span>
+                    </NavLink>
+                  </li>
+                ))}
+                <li><button className="nav-link add-row" onClick={newCourse}><span className="plus" aria-hidden="true"><Plus size={13} /></span><span className="nav-label">{teacher ? 'Crear una clase' : 'Unirse a una clase'}</span></button></li>
+              </ul>
+            )}
+          </li>
+          <Item to="/calendar" icon={icon(CalendarDays)} label="Calendario" collapsed={collapsed} />
+        </Group>
 
-        <Section id="cursos" title="Mis cursos" onAdd={newCourse} addLabel={teacher ? 'Crear curso' : 'Unirse a un curso'}>
-          <ul className="nav-list" aria-label="Mis cursos">
-            {courses.map(c => (
-              <li key={c.id} className={freshIds.includes(c.id) ? 'fresh' : undefined}>
-                <NavLink to={`/courses/${c.id}`} className="nav-link" title={c.title}>
-                  <span className="hash" aria-hidden="true">#</span><span className="grow">{c.title}</span>
-                  <span className="cdot" style={{ background: c.color }} aria-hidden="true" />
-                </NavLink>
-              </li>
-            ))}
-            <li>
-              <button className="nav-link add-row" onClick={newCourse}><span className="plus" aria-hidden="true"><Plus size={13} /></span>{teacher ? 'Crear un curso' : 'Unirse a un curso'}</button>
-            </li>
-          </ul>
-        </Section>
+        <Group title="Trabajo">
+          <Item to="/assignments" icon={icon(ClipboardList)} label="Tareas" collapsed={collapsed} count={todoCount} countLabel={teacher ? 'por calificar' : 'pendientes'} />
+          <Item to="/grades" icon={icon(Star)} label="Calificaciones" collapsed={collapsed} />
+          <Item to="/announcements" icon={icon(Megaphone)} label="Anuncios" collapsed={collapsed} />
+        </Group>
 
-        {/* TODO: conectar con "Grupos de estudio" cuando exista la funcionalidad (hoy no hay grupos en la aplicación). */}
-
-        <Section id="mensajes" title="Mensajes">
-          <ul className="nav-list" aria-label="Mensajes directos">
-            {shown.map(c => (
-              <li key={c.user.id}>
-                <NavLink to={`/messages/${c.user.id}`} className={`nav-link${c.unread > 0 ? ' unread' : ''}`}>
-                  <Avatar name={c.user.name} userId={c.user.id} size="sm" presence={online.has(c.user.id) ? 'online' : 'off'} />
-                  <span className="grow">{c.user.name}<span className="sr-only">{online.has(c.user.id) ? ', en línea' : ''}</span></span>
-                  {c.unread > 0 && <span className="count">{c.unread}<span className="sr-only"> sin leer</span></span>}
-                </NavLink>
-              </li>
-            ))}
-            <Item to="/messages" end icon={<MessageSquare size={16} aria-hidden="true" />} count={dmUnread} countLabel="sin leer" unread={dmUnread > 0}>Todos los mensajes</Item>
-          </ul>
-        </Section>
+        <Group title="Comunicación">
+          <Item to="/messages" icon={icon(MessageSquare)} label="Mensajes" collapsed={collapsed} count={dmUnread} countLabel="sin leer" unread={dmUnread > 0} />
+          <Item to="/resources" icon={icon(FolderOpen)} label="Recursos" collapsed={collapsed} />
+          <Item to="/notifications" icon={icon(Bell)} label="Notificaciones" collapsed={collapsed} />
+        </Group>
+          </>
+        )}
       </div>
 
       <div className="side-foot">
-        <ul className="nav-list" aria-label="Cuenta">
-          <Item to="/archived" icon={<Archive size={16} aria-hidden="true" />}>Archivo</Item>
-          <Item to="/settings" icon={<SettingsIcon size={16} aria-hidden="true" />}>Ajustes</Item>
-        </ul>
+        <ul className="nav-list"><Item to="/settings" icon={icon(SettingsIcon)} label="Ajustes" collapsed={collapsed} /></ul>
+        <Tooltip label={`${user.name} · ${ROLE[user.role] ?? user.role}`} disabled={!collapsed}>
+          <Link to="/settings" className="side-profile" aria-label={collapsed ? `${user.name}, perfil` : undefined}>
+            <Avatar name={user.name} userId={user.id} />
+            <span className="who"><strong>{user.name}</strong><small>{ROLE[user.role] ?? user.role}</small></span>
+          </Link>
+        </Tooltip>
       </div>
-
-      <div className="resizer" role="separator" aria-orientation="vertical" aria-label="Cambiar el ancho de la barra lateral" aria-valuemin={SIDEBAR_MIN} aria-valuemax={SIDEBAR_MAX} aria-valuenow={width}
-        tabIndex={0} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={onKey} />
     </nav>
   )
 }
-
-// Enlace de utilidad usado por el pie móvil.
-export const HomeLink = Link

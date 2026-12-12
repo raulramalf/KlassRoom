@@ -12,16 +12,31 @@ const Explore = lazy(() => import('./pages/Explore'))
 const ExploreDetail = lazy(() => import('./pages/ExploreDetail'))
 const CoursePage = lazy(() => import('./pages/Course'))
 const CalendarPage = lazy(() => import('./pages/Calendar'))
-const TodoPage = lazy(() => import('./pages/Todo'))
-const Archived = lazy(() => import('./pages/Archived'))
+const ClassesPage = lazy(() => import('./pages/Classes'))
+const NotificationsPage = lazy(() => import('./pages/Notifications'))
+const HelpPage = lazy(() => import('./pages/Help'))
+const AssignmentsPage = lazy(() => import('./pages/Assignments'))
+const GradesPage = lazy(() => import('./pages/Grades'))
+const AnnouncementsPage = lazy(() => import('./pages/Announcements'))
+const ResourcesPage = lazy(() => import('./pages/Resources'))
 const Messages = lazy(() => import('./pages/Messages'))
 const SettingsPage = lazy(() => import('./pages/Settings'))
+const AdminUsers = lazy(() => import('./pages/admin/AdminUsers'))
+const AdminCourses = lazy(() => import('./pages/admin/AdminCourses'))
+const AdminAudit = lazy(() => import('./pages/admin/AdminAudit'))
+const AdminSettings = lazy(() => import('./pages/admin/AdminSettings'))
 
 /** Tras iniciar sesión, vuelve a la página que se intentaba abrir (o al inicio). */
 function AfterLogin() {
   const loc = useLocation()
   const from = (loc.state as { from?: string } | null)?.from
   return <Navigate to={from ?? '/'} replace />
+}
+
+/** Las rutas de administración solo existen para el rol ADMIN (el servidor las protege igualmente). */
+function RequireAdmin({ children }: { children: JSX.Element }) {
+  const { user } = useAuth()
+  return user?.role === 'ADMIN' ? children : <Navigate to="/" replace />
 }
 
 function RequireLogin() {
@@ -50,10 +65,22 @@ export default function App() {
           <Route path="explore" element={<Explore />} />
           <Route path="explore/:slug/:tab?" element={<ExploreDetail />} />
           <Route path="messages/:userId?" element={<Messages />} />
+          <Route path="classes" element={<ClassesPage />} />
           <Route path="calendar" element={<CalendarPage />} />
-          <Route path="todo" element={<TodoPage />} />
-          <Route path="archived" element={<Archived />} />
+          <Route path="todo" element={<Navigate to="/assignments" replace />} />
+          <Route path="archived" element={<Navigate to="/classes?filtro=archivadas" replace />} />
+          <Route path="assignments" element={<AssignmentsPage />} />
+          <Route path="grades" element={<GradesPage />} />
+          <Route path="announcements" element={<AnnouncementsPage />} />
+          <Route path="resources" element={<ResourcesPage />} />
+          <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="ayuda" element={<HelpPage />} />
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="admin" element={<Navigate to="/" replace />} />
+          <Route path="admin/users" element={<RequireAdmin><AdminUsers /></RequireAdmin>} />
+          <Route path="admin/courses" element={<RequireAdmin><AdminCourses /></RequireAdmin>} />
+          <Route path="admin/audit" element={<RequireAdmin><AdminAudit /></RequireAdmin>} />
+          <Route path="admin/settings" element={<RequireAdmin><AdminSettings /></RequireAdmin>} />
           <Route path="courses/:id/:tab?" element={<CoursePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -1,20 +1,19 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import '@fontsource/instrument-sans/latin-400.css'
-import '@fontsource/instrument-sans/latin-500.css'
-import '@fontsource/instrument-sans/latin-600.css'
-import '@fontsource/instrument-sans/latin-700.css'
-import '@fontsource/fraunces/latin-500.css'
-import '@fontsource/fraunces/latin-600.css'
-import '@fontsource/fraunces/latin-600-italic.css'
+import '@fontsource/inter/latin-400.css'
+import '@fontsource/inter/latin-500.css'
+import '@fontsource/inter/latin-600.css'
+import '@fontsource/inter/latin-700.css'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/motion.css'
 import './styles/files.css'
+import './styles/kit.css'
 import './styles/landing.css'
 import { AuthProvider } from './lib/auth'
 import { ToastProvider } from './lib/toast'
+import { ConfirmProvider } from './lib/confirm'
 import './lib/theme'
 import { initSpatialFx } from './lib/motion'
 import App from './App'
@@ -27,7 +26,9 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <AuthProvider>
         <ToastProvider>
-          <ErrorBoundary><App /></ErrorBoundary>
+          <ConfirmProvider>
+            <ErrorBoundary><App /></ErrorBoundary>
+          </ConfirmProvider>
         </ToastProvider>
       </AuthProvider>
     </BrowserRouter>

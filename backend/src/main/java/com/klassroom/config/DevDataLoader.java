@@ -63,6 +63,7 @@ public class DevDataLoader implements ApplicationRunner {
         User ana = users.save(new User("Ana Torres", "ana@klassroom.dev", pw, Role.STUDENT));
         User marta = users.save(new User("Marta Gil", "marta@klassroom.dev", pw, Role.STUDENT));
         User luis = users.save(new User("Luis Vega", "luis@klassroom.dev", pw, Role.STUDENT));
+        users.save(new User("Carmen Soler", "admin@klassroom.dev", pw, Role.ADMIN));
 
         Course course = new Course();
         course.setTitle("Matemáticas 3º ESO");

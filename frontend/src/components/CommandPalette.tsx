@@ -13,7 +13,7 @@ export default function CommandPalette() {
   const [courses, setCourses] = useState<Course[]>([])
   const [remote, setRemote] = useState<SearchResult[]>([])
   const nav = useNavigate()
-  const { logout } = useAuth()
+  const { logout, user } = useAuth()
   const input = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -30,9 +30,20 @@ export default function CommandPalette() {
   }, [open])
 
   const commands = useMemo<Cmd[]>(() => [
-    { id: 'home', label: 'Ir a Inicio', hint: 'Navegar', run: () => nav('/') },
+    { id: 'home', label: 'Ir al Panel', hint: 'Navegar', run: () => nav('/') },
+    ...(user?.role === 'ADMIN' ? [
+      { id: 'au', label: 'Ir a Usuarios', hint: 'Administración', run: () => nav('/admin/users') },
+      { id: 'ac', label: 'Ir a Clases (administración)', hint: 'Administración', run: () => nav('/admin/courses') },
+      { id: 'aa', label: 'Ir al Registro de actividad', hint: 'Administración', run: () => nav('/admin/audit') },
+      { id: 'as', label: 'Ir a Ajustes de la institución', hint: 'Administración', run: () => nav('/admin/settings') },
+    ] : []),
+    { id: 'classes', label: 'Ir a Mis clases', hint: 'Navegar', run: () => nav('/classes') },
     { id: 'cal', label: 'Ir al Calendario', hint: 'Navegar', run: () => nav('/calendar') },
-    { id: 'todo', label: 'Ir a Pendientes', hint: 'Navegar', run: () => nav('/todo') },
+    { id: 'asg', label: 'Ir a Tareas', hint: 'Navegar', run: () => nav('/assignments') },
+    { id: 'grd', label: 'Ir a Calificaciones', hint: 'Navegar', run: () => nav('/grades') },
+    { id: 'ann', label: 'Ir a Anuncios', hint: 'Navegar', run: () => nav('/announcements') },
+    { id: 'res', label: 'Ir a Recursos', hint: 'Navegar', run: () => nav('/resources') },
+    { id: 'ntf', label: 'Ir a Notificaciones', hint: 'Navegar', run: () => nav('/notifications') },
     ...courses.flatMap(c => [
       { id: `c${c.id}`, label: c.title, hint: 'Curso', run: () => nav(`/courses/${c.id}/stream`) },
       { id: `c${c.id}a`, label: `${c.title} · Trabajo de clase`, hint: 'Curso', run: () => nav(`/courses/${c.id}/assignments`) },

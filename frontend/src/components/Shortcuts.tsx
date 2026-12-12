@@ -4,14 +4,16 @@ import { Modal } from './ui'
 
 const ROWS: [string, string][] = [
   ['Buscar cursos, tareas y personas', 'Ctrl K  ó  /'],
-  ['Ir a Inicio', 'G  luego  H'],
-  ['Ir a Explorar', 'G  luego  E'],
-  ['Atrás / adelante en el historial', 'Ctrl [  /  Ctrl ]'],
-  ['Mostrar u ocultar la barra lateral', 'Ctrl \\'],
-  ['Ir a Mensajes', 'G  luego  M'],
+  ['Ir al Panel', 'G  luego  H'],
+  ['Ir a Mis clases', 'G  luego  L'],
   ['Ir al Calendario', 'G  luego  C'],
-  ['Ir a Pendientes', 'G  luego  T'],
+  ['Ir a Tareas', 'G  luego  T'],
+  ['Ir a Mensajes', 'G  luego  M'],
+  ['Ir a Recursos', 'G  luego  R'],
+  ['Ir a Notificaciones', 'G  luego  N'],
   ['Ir a Ajustes', 'G  luego  S'],
+  ['Atrás / adelante en el historial', 'Ctrl [  /  Ctrl ]'],
+  ['Contraer o expandir la barra lateral', 'Ctrl \\'],
   ['Mostrar esta ayuda', '?'],
   ['Cerrar el panel derecho, ventanas y menús', 'Esc'],
 ]
@@ -43,7 +45,7 @@ export function useShortcuts(openHelp: () => void, opts: { toggleSidebar?: () =>
       if (e.key === '/') { e.preventDefault(); window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true })); return }
       if (e.key === 'g') { lastG.current = Date.now(); return }
       if (Date.now() - lastG.current < 1200) {
-        const to: Record<string, string> = { h: '/', e: '/explore', m: '/messages', c: '/calendar', t: '/todo', s: '/settings' }
+        const to: Record<string, string> = { h: '/', l: '/classes', e: '/explore', m: '/messages', c: '/calendar', t: '/assignments', r: '/resources', n: '/notifications', s: '/settings' }
         const dest = to[e.key]
         if (dest) { e.preventDefault(); lastG.current = 0; nav(dest) }
       }

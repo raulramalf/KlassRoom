@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { ChevronRight, WifiOff } from 'lucide-react'
+import { WifiOff } from 'lucide-react'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useSessionConnection } from '../lib/chat'
 import { AvatarsProvider } from '../lib/avatars'
+import { BreadcrumbsProvider } from '../lib/breadcrumbs'
 import { RightPanelProvider, useRightPanel } from '../lib/rightPanel'
 import { useSidebarState } from '../lib/shellState'
 import { useWorkspaceData } from '../lib/workspace'
@@ -15,13 +16,12 @@ import { NewCourseProvider } from './NewCourse'
 import RightPanel from './RightPanel'
 import { ShortcutsModal, useShortcuts } from './Shortcuts'
 import Sidebar from './Sidebar'
-import SpaceRail from './SpaceRail'
 import Topbar from './Topbar'
 
 // La entrada "ensamblada" solo ocurre una vez por carga de la aplicación (no en cada navegación ni al volver a montar).
 let booted = false
 
-/** AppShell: topbar · rail de espacios · barra lateral · panel principal · panel derecho contextual. */
+/** AppShell: barra lateral · barra superior · contenido · panel derecho contextual. */
 function AppShell() {
   const { user } = useAuth()
   const loc = useLocation()
@@ -29,7 +29,6 @@ function AppShell() {
   const side = useSidebarState()
   const data = useWorkspaceData()
   const [drawer, setDrawer] = useState(false)
-  const [resizing, setResizing] = useState(false)
   const [boot] = useState(() => { const first = !booted; booted = true; return first })
   // Tipo de navegación para coreografiar la entrada: boot (primera) · section (otro curso/sección) · tab (otra pestaña del mismo sitio)
   const section = loc.pathname.split('/').slice(0, 3).join('/')
@@ -55,18 +54,15 @@ function AppShell() {
 
   return (
     <div className="app" data-panel={panel.isOpen ? 'open' : 'closed'} data-sidebar={side.collapsed ? 'collapsed' : 'open'} data-drawer={drawer ? 'open' : 'closed'}
-      data-boot={boot ? '' : undefined} data-resizing={resizing ? '' : undefined}
-      style={{ ['--sidebar-w' as string]: side.collapsed ? '0px' : `${side.width}px`, ['--sidebar-full' as string]: `${side.width}px` }}>
+      data-boot={boot ? '' : undefined}>
       <a href="#contenido" className="skip">Saltar al contenido</a>
+      <Sidebar collapsed={side.collapsed} courses={data.courses} coursesLoaded={data.loaded} todoCount={data.todoCount} dmUnread={data.dmUnread} />
       <Topbar connected={connected && online} sidebarCollapsed={side.collapsed} onToggleSidebar={side.toggle} onToggleDrawer={() => setDrawer(d => !d)} drawerOpen={drawer} onSearch={openPalette} onHelp={openHelp} />
-      <SpaceRail connected={connected && online} />
-      <Sidebar width={side.width} onResize={side.setWidth} onDrag={setResizing} onCollapse={side.toggle} courses={data.courses} coursesLoaded={data.loaded} todoCount={data.todoCount} dmUnread={data.dmUnread} conversations={data.conversations} online={data.online} onSearch={openPalette} onHelp={openHelp} />
-      {side.collapsed && <button className="side-reopen" onClick={side.toggle} aria-label="Mostrar panel de cursos" title="Mostrar panel (Ctrl+\)"><ChevronRight size={16} aria-hidden="true" /></button>}
       {drawer && <div className="scrim" onClick={() => setDrawer(false)} />}
       {!online && <div className="offline" role="alert"><WifiOff size={14} style={{ verticalAlign: -2, marginRight: 6 }} aria-hidden="true" />Sin conexión. Reconectando…</div>}
       <div className="main-scroll"><main className="main" id="contenido" tabIndex={-1} data-nav={navKind}><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></main></div>
       <RightPanel />
-      <BottomNav onCourses={() => setDrawer(true)} unread={data.dmUnread} />
+      <BottomNav onMenu={() => setDrawer(true)} unread={data.dmUnread} />
       <CommandPalette />
       {help && <ShortcutsModal onClose={() => setHelp(false)} />}
     </div>
@@ -74,5 +70,5 @@ function AppShell() {
 }
 
 export default function Shell() {
-  return <AvatarsProvider><RightPanelProvider><NewCourseProvider><AppShell /></NewCourseProvider></RightPanelProvider></AvatarsProvider>
+  return <AvatarsProvider><BreadcrumbsProvider><RightPanelProvider><NewCourseProvider><AppShell /></NewCourseProvider></RightPanelProvider></BreadcrumbsProvider></AvatarsProvider>
 }

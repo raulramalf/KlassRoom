@@ -107,8 +107,9 @@ export default function FilesTab({ courseId, teacher, studentUploads }: { course
 
   // Carpeta actual (la URL manda: la flecha "atrás" y los enlaces funcionan). Si ya no existe, se vuelve a la raíz.
   const folderId = folders.some(f => f.id === rawFolder) ? rawFolder : null
-  useEffect(() => { if (files && rawFolder && folderId === null) setParams({}, { replace: true }) }, [files, rawFolder, folderId, setParams])
-  const open = (id: number | null) => { setQ(''); setParams(id === null ? {} : { carpeta: String(id) }) }
+  const withFolder = useCallback((id: number | null) => { const n = new URLSearchParams(params); if (id === null) n.delete('carpeta'); else n.set('carpeta', String(id)); return n }, [params])
+  useEffect(() => { if (files && rawFolder && folderId === null) setParams(withFolder(null), { replace: true }) }, [files, rawFolder, folderId, setParams, withFolder])
+  const open = (id: number | null) => { setQ(''); setParams(withFolder(id)) }
   const byId = useMemo(() => new Map(folders.map(f => [f.id, f])), [folders])
   const pathOf = useCallback((id: number | null) => {
     const out: LibraryFolder[] = []

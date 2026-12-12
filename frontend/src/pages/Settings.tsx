@@ -82,7 +82,7 @@ export default function SettingsPage() {
 
   return (
     <div className="settings">
-      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Ajustes' }]} eyebrow="Cuenta" title="Ajustes" description="Tu perfil, apariencia y avisos." />
+      <PageHeader crumbs={[{ label: 'Panel', to: '/' }, { label: 'Ajustes' }]} eyebrow="Cuenta" title="Ajustes" description="Tu perfil, apariencia y avisos." />
 
       <form className="card stack" onSubmit={saveProfile}>
         <h2>Perfil</h2>

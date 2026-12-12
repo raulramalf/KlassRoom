@@ -50,13 +50,14 @@ export default function NotificationBell() {
         <div className="dropdown" role="dialog" aria-label="Notificaciones">
           <div className="dropdown-head"><strong>Notificaciones</strong><button className="ghost small" disabled={data.unread === 0} onClick={readAll}>Marcar todas como leídas</button></div>
           {data.items.length === 0 && <p className="muted" style={{ padding: 20, textAlign: 'center' }}>No tienes notificaciones.</p>}
-          {data.items.map(n => (
+          {data.items.slice(0, 6).map(n => (
             <button key={n.id} className={`notif${n.read ? '' : ' unread'}`} onClick={() => openItem(n.id, n.link, n.read)}>
               <strong>{n.title}</strong>
               {n.body && <span className="muted">{n.body}</span>}
               <span className="faint" style={{ fontSize: 11 }}>{timeAgo(n.createdAt)}</span>
             </button>
           ))}
+          <div className="dropdown-foot"><button className="ghost small" onClick={() => { setOpen(false); nav('/notifications') }}>Ver todas las notificaciones</button></div>
         </div>
       )}
     </div>

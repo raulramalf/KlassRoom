@@ -1,6 +1,9 @@
 package com.klassroom.web;
 
+import com.klassroom.domain.PlatformSettings;
+import com.klassroom.domain.Role;
 import com.klassroom.domain.User;
+import com.klassroom.service.PlatformSettingsService;
 import com.klassroom.repo.UserRepository;
 import com.klassroom.security.CurrentUser;
 import com.klassroom.security.JwtService;
@@ -16,17 +19,41 @@ public class AuthController {
     private final UserRepository users;
     private final PasswordEncoder encoder;
     private final JwtService jwt;
+    private final PlatformSettingsService settings;
 
-    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt) {
+    public AuthController(UserRepository users, PasswordEncoder encoder, JwtService jwt, PlatformSettingsService settings) {
         this.users = users;
         this.encoder = encoder;
         this.jwt = jwt;
+        this.settings = settings;
+    }
+
+    /** Datos públicos de la institución: la pantalla de acceso los usa para adaptar el registro. */
+    @GetMapping("/auth/institution")
+    public InstitutionDto institution() {
+        PlatformSettings s = settings.get();
+        return new InstitutionDto(s.getInstitutionName(), s.isAllowRegistration(), s.isAllowTeacherSignup(), s.getAllowedEmailDomain());
     }
 
     @PostMapping("/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AuthResponse register(@Valid @RequestBody RegisterRequest req) {
         String email = req.email().trim().toLowerCase();
+        // El rol de administrador jamás se concede desde el registro público.
+        if (req.role() == Role.ADMIN) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Las cuentas de administrador las crea la administración");
+        }
+        PlatformSettings cfg = settings.get();
+        if (!cfg.isAllowRegistration()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "El registro está cerrado. Pide tu cuenta a la administración");
+        }
+        if (req.role() == Role.TEACHER && !cfg.isAllowTeacherSignup()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Las cuentas de profesor las crea la administración");
+        }
+        String domain = cfg.getAllowedEmailDomain();
+        if (domain != null && !domain.isBlank() && !email.endsWith("@" + domain.toLowerCase())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Solo se admiten correos @" + domain.toLowerCase());
+        }
         if (users.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Ya existe una cuenta con ese email");
         }
@@ -39,6 +66,12 @@ public class AuthController {
         User u = users.findByEmailIgnoreCase(req.email().trim())
             .filter(x -> encoder.matches(req.password(), x.getPasswordHash()))
             .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Email o contraseña incorrectos"));
+        // Se comprueba después de la contraseña para no revelar a un tercero qué cuentas están desactivadas.
+        if (!u.isActive()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Tu cuenta está desactivada. Contacta con la administración");
+        }
+        u.setLastSeenAt(java.time.Instant.now());
+        users.save(u);
         return new AuthResponse(jwt.generate(u), toDto(u));
     }
 

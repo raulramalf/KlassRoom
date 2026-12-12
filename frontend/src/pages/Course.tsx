@@ -108,9 +108,9 @@ export default function CoursePage() {
   return (
     <div>
       <ContextHeader
-        crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Cursos', to: '/' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]}
+        crumbs={[{ label: 'Panel', to: '/' }, { label: 'Mis clases', to: '/classes' }, { label: course.title, to: `/courses/${courseId}/stream` }, { label: tabLabel }]}
         banner={(course.coverVersion || teacher) && (
-          <CourseCover courseId={courseId} version={course.coverVersion} color={course.color} className={`course-banner${course.coverVersion ? '' : ' empty'}`}>
+          <CourseCover courseId={courseId} version={course.coverVersion} color={course.color} className={`course-banner${course.coverVersion ? '' : ' no-img'}`}>
             {teacher && <button className="banner-edit" onClick={() => setEditing(true)}><ImagePlus size={14} aria-hidden="true" />{course.coverVersion ? 'Cambiar portada' : 'Añadir portada'}</button>}
           </CourseCover>
         ) || undefined}

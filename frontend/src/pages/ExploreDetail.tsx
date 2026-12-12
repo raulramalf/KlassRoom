@@ -52,7 +52,7 @@ export default function ExploreDetail() {
   return (
     <>
       <ContextHeader
-        crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Explorar', to: '/explore' }, { label: course.title }]}
+        crumbs={[{ label: 'Panel', to: '/' }, { label: 'Explorar', to: '/explore' }, { label: course.title }]}
         icon="#" title={course.title}
         eyebrow={<>{course.category} · {course.level} <ExampleTag /></>}
         description={<>{course.instructor} · <span className="rating" style={{ verticalAlign: 'middle' }}><Star size={14} aria-hidden="true" />{course.rating.toFixed(1)}</span> ({course.reviews} reseñas)</>}

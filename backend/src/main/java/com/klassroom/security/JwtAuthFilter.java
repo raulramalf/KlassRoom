@@ -16,15 +16,16 @@ import java.util.List;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
     private final JwtService jwt;
+    private final SessionGuard guard;
 
-    public JwtAuthFilter(JwtService jwt) { this.jwt = jwt; }
+    public JwtAuthFilter(JwtService jwt, SessionGuard guard) { this.jwt = jwt; this.guard = guard; }
 
     @Override
     protected void doFilterInternal(HttpServletRequest req, HttpServletResponse res, FilterChain chain)
             throws ServletException, IOException {
         String header = req.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            jwt.parse(header.substring(7)).ifPresent(p -> {
+            jwt.parse(header.substring(7)).flatMap(guard::resolve).ifPresent(p -> {
                 var auth = new UsernamePasswordAuthenticationToken(
                     p, null, List.of(new SimpleGrantedAuthority("ROLE_" + p.role().name())));
                 SecurityContextHolder.getContext().setAuthentication(auth);

@@ -56,7 +56,7 @@ export default function Messages() {
   if (convs === null) return <Spinner />
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Mensajes' }]} eyebrow="Comunicación" title="Mensajes" description={`Conversaciones privadas con ${user?.role === 'TEACHER' ? 'tus alumnos' : 'tus profesores'}.`} />
+      <PageHeader crumbs={[{ label: 'Panel', to: '/' }, { label: 'Mensajes' }]} eyebrow="Comunicación" title="Mensajes" description={`Conversaciones privadas con ${user?.role === 'TEACHER' ? 'tus alumnos' : 'tus profesores'}.`} />
       {convs.length === 0 ? (
         <Empty icon={<MessageSquare size={22} />}>{user?.role === 'TEACHER' ? 'Cuando tengas alumnos en tus cursos podrás escribirles aquí.' : 'Únete a un curso para poder escribir a tu profesor.'}</Empty>
       ) : (

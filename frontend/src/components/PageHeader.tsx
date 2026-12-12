@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { usePublishCrumbs, type Crumb } from '../lib/breadcrumbs'
 import { Avatar } from './ui'
 
-export interface Crumb { label: string; to?: string }
+export type { Crumb }
 export interface Member { id?: number; name: string; online?: boolean }
 
-/** Migas de pan: ubican al usuario y permiten subir de nivel. La última es la página actual. */
+/** Migas de pan en línea (para los casos en que una página las necesite fuera de la barra superior). */
 export function Crumbs({ items }: { items: Crumb[] }) {
   return (
     <nav aria-label="Migas de pan" className="crumbs">
@@ -35,11 +36,11 @@ interface Props {
 
 /** Cabecera de contexto del panel principal: título, descripción corta, miembros y acciones. */
 export function ContextHeader({ crumbs, eyebrow, title, description, icon, members, membersLabel, actions, banner }: Props) {
+  usePublishCrumbs(crumbs)
   const shown = (members ?? []).slice(0, 5)
   const online = (members ?? []).filter(m => m.online).length
   return (
     <header className="ctx-head">
-      {crumbs && <Crumbs items={crumbs} />}
       {banner}
       <div className="ctx-row">
         <div style={{ minWidth: 0 }}>

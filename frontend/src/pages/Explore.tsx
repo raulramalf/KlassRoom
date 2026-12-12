@@ -57,7 +57,7 @@ export default function Explore() {
 
   return (
     <>
-      <ContextHeader crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Explorar' }]} icon="#" title="Explorar cursos"
+      <ContextHeader crumbs={[{ label: 'Panel', to: '/' }, { label: 'Explorar' }]} icon="#" title="Explorar cursos"
         description={<>Descubre cursos y únete a su comunidad. <ExampleTag /></>}
         actions={<span className="faint" role="status">{query.status === 'ready' ? `${results.length} resultados` : 'Cargando…'}</span>} />
 

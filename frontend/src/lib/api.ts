@@ -1,4 +1,4 @@
-export type Role = 'STUDENT' | 'TEACHER'
+export type Role = 'STUDENT' | 'TEACHER' | 'ADMIN'
 export interface User { id: number; name: string; email: string; role: Role }
 export interface AuthResponse { token: string; user: User }
 export interface Course {
@@ -104,6 +104,11 @@ export interface AppNotification {
   id: number; courseId: number | null; title: string; body: string | null; link: string | null
   createdAt: string; read: boolean
 }
+export interface DashSubmission { submissionId: number; assignmentId: number; assignmentTitle: string; courseId: number; courseTitle: string; courseColor: string; studentId: number; studentName: string; submittedAt: string; grade: number | null; maxPoints: number }
+export interface DashGrade { assignmentId: number; title: string; courseId: number; courseTitle: string; courseColor: string; grade: number; maxPoints: number; feedback: string | null; gradedAt: string | null }
+export interface DashPost { id: number; courseId: number; courseTitle: string; courseColor: string; authorId: number; authorName: string; type: PostType; title: string | null; content: string; createdAt: string }
+export interface ActivityItem { kind: 'POST' | 'COMMENT' | 'SUBMISSION' | 'GRADE' | 'MESSAGE'; actorId: number | null; actorName: string; text: string; courseId: number; courseTitle: string; courseColor: string; at: string; link: string }
+export interface Dashboard { stats: { students: number; upcoming: number; completed: number }; recentSubmissions: DashSubmission[]; recentGrades: DashGrade[]; announcements: DashPost[]; activity: ActivityItem[] }
 export interface Notifications { unread: number; items: AppNotification[] }
 
 export const API_BASE: string = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') || (isTauri ? 'http://localhost:8080' : '')
@@ -121,6 +126,29 @@ export class ApiError extends Error {
 
 let onUnauthorized: () => void = () => {}
 export const setUnauthorizedHandler = (fn: () => void) => { onUnauthorized = fn }
+
+
+// ---- Administración ----
+export interface PageDto<T> { items: T[]; page: number; size: number; total: number; totalPages: number }
+export interface AdminUser { id: number; name: string; email: string; role: Role; active: boolean; createdAt: string | null; lastSeenAt: string | null; courses: number }
+export interface AdminCourse { id: number; title: string; section: string | null; color: string; teacherId: number; teacherName: string; students: number; archived: boolean; createdAt: string }
+export interface AdminStats { students: number; teachers: number; admins: number; inactive: number; activeLast7: number; activeLast30: number; courses: number; archivedCourses: number }
+export interface AdminAnalytics {
+  activity: { day: string; posts: number; comments: number; submissions: number; messages: number }[]
+  roles: { label: string; value: number; color: string }[]
+  topCourses: { label: string; value: number; color: string }[]
+  submissions: number; graded: number; averageGradePercent: number | null; studentsPerCourse: number
+}
+export interface AuditEntry { id: number; actorName: string; action: string; targetLabel: string | null; detail: string | null; createdAt: string }
+export interface PlatformSettings { institutionName: string; allowRegistration: boolean; allowTeacherSignup: boolean; allowedEmailDomain: string | null }
+export interface Institution { name: string; registrationOpen: boolean; teacherSignup: boolean; emailDomain: string | null }
+export interface UserQuery { q?: string; role?: Role | ''; status?: 'active' | 'inactive' | ''; sort?: string; dir?: 'asc' | 'desc'; page?: number; size?: number }
+const qs = (o: object) => {
+  const p = new URLSearchParams()
+  for (const [k, v] of Object.entries(o)) if (v !== undefined && v !== '' && v !== null) p.set(k, String(v))
+  const s = p.toString()
+  return s ? `?${s}` : ''
+}
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
   const token = tokenStore.get()
@@ -175,6 +203,23 @@ export const api = {
     request<CalendarItem>('POST', `/api/courses/${courseId}/events`, e),
   deleteEvent: (id: number) => request<void>('DELETE', `/api/events/${id}`),
   todo: () => request<TodoItem[]>('GET', '/api/todo'),
+  dashboard: () => request<Dashboard>('GET', '/api/dashboard'),
+  institution: () => request<Institution>('GET', '/api/auth/institution'),
+  admin: {
+    stats: () => request<AdminStats>('GET', '/api/admin/stats'),
+    analytics: () => request<AdminAnalytics>('GET', '/api/admin/analytics'),
+    users: (q: UserQuery) => request<PageDto<AdminUser>>('GET', `/api/admin/users${qs(q)}`),
+    createUser: (b: { name: string; email: string; password: string; role: Role }) => request<AdminUser>('POST', '/api/admin/users', b),
+    setRole: (id: number, role: Role) => request<AdminUser>('PUT', `/api/admin/users/${id}/role`, { role }),
+    setActive: (id: number, active: boolean) => request<AdminUser>('PUT', `/api/admin/users/${id}/status`, { active }),
+    bulk: (ids: number[], action: 'ACTIVATE' | 'DEACTIVATE') => request<{ updated: number; skipped: number }>('POST', '/api/admin/users/bulk', { ids, action }),
+    courses: (q: { q?: string; status?: 'active' | 'archived' | ''; sort?: string; dir?: 'asc' | 'desc'; page?: number; size?: number }) => request<PageDto<AdminCourse>>('GET', `/api/admin/courses${qs(q)}`),
+    setArchived: (id: number, archived: boolean) => request<AdminCourse>('PUT', `/api/admin/courses/${id}/archived`, { archived }),
+    audit: (page = 0, size = 20) => request<PageDto<AuditEntry>>('GET', `/api/admin/audit${qs({ page, size })}`),
+    settings: () => request<PlatformSettings>('GET', '/api/admin/settings'),
+    saveSettings: (b: PlatformSettings) => request<PlatformSettings>('PUT', '/api/admin/settings', b),
+  },
+
   notifications: () => request<Notifications>('GET', '/api/notifications'),
   readAllNotifications: () => request<void>('POST', '/api/notifications/read-all'),
   readNotification: (id: number) => request<void>('POST', `/api/notifications/${id}/read`),

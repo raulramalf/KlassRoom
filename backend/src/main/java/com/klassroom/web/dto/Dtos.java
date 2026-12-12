@@ -26,6 +26,7 @@ public final class Dtos {
     public record LoginRequest(@NotBlank String email, @NotBlank String password) {}
     public record UserDto(Long id, String name, String email, Role role) {}
     public record AuthResponse(String token, UserDto user) {}
+    public record InstitutionDto(String name, boolean registrationOpen, boolean teacherSignup, String emailDomain) {}
 
     // ---- Cursos ----
     public record CourseRequest(
@@ -133,6 +134,16 @@ public final class Dtos {
     public record PostDto(Long id, PostType type, String title, String content, String linkUrl,
                           Long authorId, String authorName, Instant createdAt, List<CommentDto> comments,
                           List<AttachmentDto> attachments) {}
+
+    // ---- Panel ----
+    public record DashboardStats(int students, int upcoming, int completed) {}
+    public record DashSubmissionDto(Long submissionId, Long assignmentId, String assignmentTitle, Long courseId, String courseTitle, String courseColor,
+                                    Long studentId, String studentName, Instant submittedAt, Integer grade, int maxPoints) {}
+    public record DashGradeDto(Long assignmentId, String title, Long courseId, String courseTitle, String courseColor, int grade, int maxPoints, String feedback, Instant gradedAt) {}
+    public record DashPostDto(Long id, Long courseId, String courseTitle, String courseColor, Long authorId, String authorName, PostType type, String title, String content, Instant createdAt) {}
+    /** kind: POST | COMMENT | SUBMISSION | GRADE | MESSAGE */
+    public record ActivityDto(String kind, Long actorId, String actorName, String text, Long courseId, String courseTitle, String courseColor, Instant at, String link) {}
+    public record DashboardDto(DashboardStats stats, List<DashSubmissionDto> recentSubmissions, List<DashGradeDto> recentGrades, List<DashPostDto> announcements, List<ActivityDto> activity) {}
 
     // ---- Personas ----
     public record PeopleDto(UserDto teacher, List<UserDto> students) {}

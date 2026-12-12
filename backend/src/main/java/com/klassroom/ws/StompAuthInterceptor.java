@@ -30,11 +30,13 @@ public class StompAuthInterceptor implements ChannelInterceptor {
     private static final Pattern DM_TOPIC = Pattern.compile("^/topic/users/(\\d+)/dm$");
 
     private final JwtService jwt;
+    private final com.klassroom.security.SessionGuard guard;
     private final CourseAccess access;
     private final PresenceService presence;
 
-    public StompAuthInterceptor(JwtService jwt, CourseAccess access, PresenceService presence) {
+    public StompAuthInterceptor(JwtService jwt, com.klassroom.security.SessionGuard guard, CourseAccess access, PresenceService presence) {
         this.jwt = jwt;
+        this.guard = guard;
         this.access = access;
         this.presence = presence;
     }
@@ -50,7 +52,7 @@ public class StompAuthInterceptor implements ChannelInterceptor {
             if (header == null || !header.startsWith("Bearer ")) {
                 throw new MessagingException("Falta el token de autenticación");
             }
-            UserPrincipal p = jwt.parse(header.substring(7))
+            UserPrincipal p = jwt.parse(header.substring(7)).flatMap(guard::resolve)
                 .orElseThrow(() -> new MessagingException("Token no válido"));
             acc.setUser(new UsernamePasswordAuthenticationToken(
                 p, null, List.of(new SimpleGrantedAuthority("ROLE_" + p.role().name()))));

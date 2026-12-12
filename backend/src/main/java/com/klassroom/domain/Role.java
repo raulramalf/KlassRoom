@@ -1,3 +1,3 @@
 package com.klassroom.domain;
 
-public enum Role { STUDENT, TEACHER }
+public enum Role { STUDENT, TEACHER, ADMIN }

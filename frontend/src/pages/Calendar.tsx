@@ -50,7 +50,7 @@ export default function CalendarPage() {
   return (
     <>
       <PageHeader
-        crumbs={[{ label: 'Inicio', to: '/' }, { label: 'Calendario' }]}
+        crumbs={[{ label: 'Panel', to: '/' }, { label: 'Calendario' }]}
         eyebrow="Calendario"
         title={monthLabel.charAt(0).toUpperCase() + monthLabel.slice(1)}
         description="Entregas y eventos de todos tus cursos."

@@ -10,7 +10,11 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-public interface CourseRepository extends JpaRepository<Course, Long> {
+public interface CourseRepository extends JpaRepository<Course, Long>, org.springframework.data.jpa.repository.JpaSpecificationExecutor<Course> {
+    long countByArchivedTrue();
+    boolean existsByTeacherId(Long teacherId);
+    @Query("select c.teacher.id, count(c) from Course c where c.teacher.id in :ids group by c.teacher.id")
+    List<Object[]> countByTeachers(Collection<Long> ids);
     Optional<Course> findByJoinCode(String joinCode);
     boolean existsByJoinCode(String joinCode);
     List<Course> findByTeacherIdOrderByCreatedAtDesc(Long teacherId);

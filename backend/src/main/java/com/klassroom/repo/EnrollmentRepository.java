@@ -36,4 +36,11 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     @Query("select e from Enrollment e where e.course.id in :ids and lower(e.student.name) like :q escape '!'")
     List<Enrollment> searchStudents(Collection<Long> ids, String q, Pageable page);
+    boolean existsByStudentId(Long studentId);
+    @Query("select e.student.id, count(e) from Enrollment e where e.student.id in :ids group by e.student.id")
+    List<Object[]> countByStudents(Collection<Long> ids);
+    @Query("select e.course.id, count(e) from Enrollment e where e.course.id in :ids group by e.course.id")
+    List<Object[]> countByCourses(Collection<Long> ids);
+    @Query("select e.course.id, e.course.title, e.course.color, count(e) from Enrollment e group by e.course.id, e.course.title, e.course.color order by count(e) desc")
+    List<Object[]> topCourses(Pageable page);
 }

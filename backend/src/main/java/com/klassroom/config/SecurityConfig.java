@@ -36,6 +36,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/auth/**", "/actuator/health").permitAll()
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 // El handshake WebSocket es público; la autenticación ocurre en el CONNECT de STOMP.
                 .requestMatchers("/ws/**").permitAll()
                 .anyRequest().authenticated())

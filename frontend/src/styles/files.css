@@ -10,7 +10,7 @@
 .ccard.mine .mine-head h3 { padding-bottom: 2px; min-width: 0; -webkit-line-clamp: 1; }
 .ccard.mine .body { padding: 8px 16px 16px; }
 .course-banner { height: 132px; border-radius: var(--r-card); margin: 0 0 var(--sp-md); overflow: hidden; display: flex; align-items: flex-end; justify-content: flex-end; padding: 10px; }
-.course-banner.empty { height: 72px; }
+.course-banner.no-img { height: 72px; }
 .course-banner .banner-edit { background: rgba(10, 15, 44, 0.84); color: #fff; border-color: rgba(255, 255, 255, 0.35); height: var(--ctl-h-sm); font-size: 12.5px; }
 .course-banner .banner-edit:hover:not(:disabled) { background: rgba(10, 15, 44, 0.96); }
 .cover-edit { height: 124px; border-radius: 12px; border: 2px dashed var(--border-strong); display: grid; place-items: center; text-align: center; background-color: var(--panel); background-image: linear-gradient(135deg, color-mix(in srgb, var(--course, var(--brand)) 16%, var(--panel)), var(--panel)); background-size: cover; background-position: center; }
@@ -153,3 +153,14 @@
 .move-row input { width: 16px; height: 16px; accent-color: var(--primary); }
 :root[data-theme='contrast'] .pending-panel { background: #000; }
 .fold.over { border-color: var(--primary); background: var(--primary-soft); }
+
+/* ---------- Tarjeta de clase ---------- */
+.ccard.mine .mine-head { margin: 0 16px; align-items: flex-start; gap: 12px; }
+.ccard.mine .mine-head .course-av { margin-top: -22px; }
+.ccard.mine .mine-title { min-width: 0; padding-top: 10px; display: grid; }
+.ccard.mine .mine-title h3 { font-size: 15.5px; font-weight: 600; -webkit-line-clamp: 1; }
+.ccard.mine .mine-sub { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ccard.mine .banner { height: 64px; }
+.ccard.mine .body { padding: 8px 16px 16px; gap: 8px; }
+.mine-meta { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-sm); font-size: 13px; color: var(--muted); }
+.mine-activity { font-size: 12.5px; color: var(--muted); }

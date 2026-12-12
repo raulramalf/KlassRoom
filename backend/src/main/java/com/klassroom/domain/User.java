@@ -37,6 +37,16 @@ public class User {
 
     public boolean hasAvatar() { return avatarName != null; }
 
+    /** Una cuenta desactivada no puede iniciar sesión ni usar un token ya emitido. */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean active = true;
+
+    /** Nulo en cuentas anteriores a la administración. */
+    private java.time.Instant createdAt = java.time.Instant.now();
+
+    /** Último inicio de sesión o actividad (se actualiza como mucho cada 15 minutos). */
+    private java.time.Instant lastSeenAt;
+
     public User(String name, String email, String passwordHash, Role role) {
         this.name = name;
         this.email = email;

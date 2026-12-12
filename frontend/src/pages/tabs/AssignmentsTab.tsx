@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Lock } from 'lucide-react'
+import { useSearchParams } from 'react-router-dom'
 import { api, type Assignment, type Attachment, type PathStep, type Submission } from '../../lib/api'
 import { fmtDate, isOverdue } from '../../lib/format'
 import { AttachmentList, FilePicker } from '../../components/Attachments'
@@ -17,7 +18,9 @@ function statusOf(a: Assignment): { label: string; cls: string } {
 export default function AssignmentsTab({ courseId, teacher }: { courseId: number; teacher: boolean }) {
   const [items, setItems] = useState<Assignment[] | null>(null)
   const [comps, setComps] = useState<PathStep[]>([])
-  const [selected, setSelected] = useState<number | 'new' | null>(null)
+  const [params] = useSearchParams()
+  const wanted = Number(params.get('tarea')) || null
+  const [selected, setSelected] = useState<number | 'new' | null>(teacher && params.get('nueva') ? 'new' : wanted)
   const load = useCallback(() => {
     api.assignments(courseId).then(list => {
       setItems(list)

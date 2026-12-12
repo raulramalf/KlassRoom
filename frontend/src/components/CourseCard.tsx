@@ -1,10 +1,10 @@
 import { Heart, Star, Users } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import CourseCover from './CourseCover'
-import { CourseAvatar } from './ui'
+import { Avatar, CourseAvatar } from './ui'
 import { ProgressBar } from './ProgressRing'
 
-/** Datos mínimos que necesita la tarjeta (lo rellenan los cursos reales o los mocks). */
+/** Datos que necesita la tarjeta de clase (los rellenan los cursos reales o los mocks). */
 export interface CourseCardData {
   id: string | number
   title: string
@@ -12,24 +12,39 @@ export interface CourseCardData {
   color: string
   /** Portada del curso real (los mocks no la tienen). */
   coverVersion?: number | null
+  /** Asignatura o grupo (p. ej. "3ºA · Aula 12"). */
   subtitle?: string
+  teacherName?: string
+  teacherId?: number
+  students?: number
+  /** Actividad reciente, en una línea (p. ej. "Próxima entrega: 6 dic"). */
+  activity?: string
   /** 0–100; si falta no se muestra la barra. */
   progress?: number | null
   progressLabel?: string
   badges?: { label: string; tone?: 'ok' | 'warn' | 'danger' | 'brand' | 'coral' }[]
 }
 
-/** Tarjeta de "mis cursos": banner con la portada (o el color del curso), icono, título, progreso y datos. */
+/** Tarjeta de clase: banner con la portada o el color, asignatura, profesor, alumnado, actividad y acceso rápido. */
 export function CourseCardCompact({ course: c }: { course: CourseCardData }) {
   return (
-    <div className="ccard mine" data-tilt="3" style={{ ['--course' as string]: c.color }}>
+    <div className="ccard mine" style={{ ['--course' as string]: c.color }}>
       <CourseCover courseId={c.id} version={c.coverVersion} color={c.color} className="banner" />
       <div className="mine-head">
         <CourseAvatar title={c.title} color={c.color} />
-        <h3><Link to={c.to}>{c.title}</Link></h3>
+        <div className="mine-title">
+          <h3><Link to={c.to}>{c.title}</Link></h3>
+          {c.subtitle && <span className="mine-sub">{c.subtitle}</span>}
+        </div>
       </div>
       <div className="body">
-        {c.subtitle && <span className="faint" style={{ fontSize: 12.5 }}>{c.subtitle}</span>}
+        {(c.teacherName || c.students !== undefined) && (
+          <div className="mine-meta">
+            {c.teacherName && <span className="row nowrap" style={{ gap: 6, minWidth: 0 }}><Avatar name={c.teacherName} userId={c.teacherId} size="sm" /><span className="clamp-1">{c.teacherName}</span></span>}
+            {c.students !== undefined && <span className="row nowrap" style={{ gap: 4 }}><Users size={14} aria-hidden="true" />{c.students} {c.students === 1 ? 'alumno' : 'alumnos'}</span>}
+          </div>
+        )}
+        {c.activity && <span className="mine-activity">{c.activity}</span>}
         {c.progress != null && <ProgressBar value={c.progress} label={c.progressLabel ?? `Progreso de ${c.title}`} />}
         {c.badges && c.badges.length > 0 && <div className="row" style={{ gap: 4 }}>{c.badges.map(b => <span key={b.label} className={`badge ${b.tone ?? ''}`}>{b.label}</span>)}</div>}
       </div>
